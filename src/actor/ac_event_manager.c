@@ -16,6 +16,9 @@
 #include "m_random_field.h"
 #include "zurumode.h"
 #include "_mem.h"
+#ifdef TARGET_PC
+#include "pc_outdoor_ftr.h"
+#endif
 
 // this is cursed
 #define aEvMgr_SHOW_ACTOR_RESULT_NOT_SHOWN (mEv_place_data_c*)-1
@@ -904,6 +907,11 @@ static void be_flat_unit(mEv_place_data_c* place_data) {
         } else if (ITEM_IS_SIGNBOARD(item)) {
             mPB_keep_item(ITM_SIGNBOARD);
             mFI_SetFG_common(EMPTY_NO, pos, TRUE);
+#ifdef TARGET_PC
+        } else if (pc_outdoor_ftr_is_placed(fg_p)) {
+            mPB_keep_item(item);
+            mFI_SetFG_common(EMPTY_NO, pos, TRUE);
+#endif
         }
     }
 }

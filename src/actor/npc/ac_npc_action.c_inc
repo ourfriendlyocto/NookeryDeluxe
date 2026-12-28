@@ -290,7 +290,13 @@ static int aNPC_act_avoid_move(NPC_ACTOR* nactorx) {
 
             if (aNPC_moveRangeCheck(nactorx, &rev, dst_pos, nactorx->movement.range_type) == TRUE) {
                 fg_p = mFI_GetUnitFG(dst_pos);
-                if (*fg_p == EMPTY_NO || ITEM_NAME_GET_TYPE(*fg_p) == NAME_TYPE_ITEM1 || ITEM_IS_FTR(*fg_p)) {
+                if (*fg_p == EMPTY_NO || ITEM_NAME_GET_TYPE(*fg_p) == NAME_TYPE_ITEM1 ||
+#ifdef TARGET_PC
+                    (ITEM_IS_FTR(*fg_p) && !pc_outdoor_ftr_is_placed(fg_p))
+#else
+                    ITEM_IS_FTR(*fg_p)
+#endif
+                ) {
                     break;
                 }
             }

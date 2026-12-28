@@ -303,6 +303,7 @@ set(PC_SOURCES
     ${PC_ROOT}/src/pc_nes_fixnes.c
     ${PC_ROOT}/src/pc_assets.c
     ${PC_ROOT}/src/pc_emu64_geometry_cache.cpp
+    ${PC_ROOT}/src/pc_outdoor_ftr.c
     ${PC_ROOT}/src/acgc_game_editor.cpp
     ${PC_ROOT}/src/acgc_game_editor_host.cpp
     ${PC_ROOT}/src/acgc_game_text.cpp

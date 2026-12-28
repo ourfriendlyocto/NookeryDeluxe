@@ -1,3 +1,7 @@
+#ifdef TARGET_PC
+#include "pc_outdoor_ftr.h"
+#endif
+
 static void bit_cmn_single_drawS(GAME* game, bg_item_common_info_c* common_info, mActor_name_t fg_item, xyz_t* pos,
                                  s_xyz* angle, xyz_t* scale, u8 alpha, bIT_DRAW_BF_PROC draw_bf,
                                  bIT_DRAW_AF_PROC draw_af, rgba_t* col);
@@ -2587,6 +2591,12 @@ static void bg_item_common_classifyitemDataTable(const GAME_PLAY* const play, bg
 
         for (ut_z = 0; ut_z < UT_Z_NUM; ut_z++) {
             for (ut_x = 0; ut_x < UT_X_NUM; ut_x++, fg_p++, draw_pos++, idx++, col++, height_p++) {
+#ifdef TARGET_PC
+                /* Placed furniture is drawn as itself, or not at all, but never as a leaf. */
+                if (pc_outdoor_ftr_is_placed(fg_p)) {
+                    continue;
+                }
+#endif
                 if (bIT_individual_draw_check(*fg_p)) {
                     xyz_t pos;
                     bg_item_type_data_c type_data;
@@ -2961,6 +2971,18 @@ static void bg_item_common_move(GAME_PLAY* play, ACTOR* actorx, bg_item_common_c
             bg_item_common_draw_check(play, common, actorx, draw_tbl);
         }
     }
+
+#ifdef TARGET_PC
+    {
+        int blocks[mFM_VISIBLE_BLOCK_NUM][2];
+
+        for (i = 0; i < common->item_table.count; i++) {
+            blocks[i][0] = common->item_table.block_info_tbl[i].block_x;
+            blocks[i][1] = common->item_table.block_info_tbl[i].block_z;
+        }
+        pc_outdoor_ftr_move(play, (const int (*)[2])blocks, common->item_table.count);
+    }
+#endif
 }
 
 static int bIT_actor_pit_entry_del(bg_item_pit_c* pit, int param_2, int param_3, xyz_t* pos,
@@ -3212,9 +3234,23 @@ static void bg_item_common_draw(GAME_PLAY* play, bg_item_common_c* common, bg_it
     bIT_actor_fade_draw(game, &common->common_info, common->fade);
 
     bit_draw_ta_clr(game);
+
+#ifdef TARGET_PC
+    {
+        int i;
+
+        for (i = 0; i < common->item_table.count; i++) {
+            pc_outdoor_ftr_draw(play, common->item_table.block_info_tbl[i].block_x,
+                                common->item_table.block_info_tbl[i].block_z);
+        }
+    }
+#endif
 }
 
 static void bg_item_common_construct(GAME* game, bg_item_common_c* common) {
+#ifdef TARGET_PC
+    pc_outdoor_ftr_scene_init();
+#endif
     common->drop_info.drop_p = common->drop;
     common->drop_info.count = bIT_DROP_NUM;
     common->fruit_drop_info.drop_p = common->fruit_drop;

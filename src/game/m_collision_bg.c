@@ -7,6 +7,10 @@
 #include "m_common_data.h"
 #include "m_random_field.h"
 #include "sys_matrix.h"
+#ifdef TARGET_PC
+#include "pc_outdoor_ftr.h"
+#include "ac_my_room.h"
+#endif
 
 typedef struct {
     xyz_t pos;

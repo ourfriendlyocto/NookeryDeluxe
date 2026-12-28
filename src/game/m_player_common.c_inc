@@ -7267,6 +7267,12 @@ static mActor_name_t* Player_actor_CheckItem_fromPosition(const xyz_t* pos_p, f3
                         if (field_type != mFI_FIELDTYPE2_FG) {
                             break;
                         }
+#ifdef TARGET_PC
+                        if (pc_outdoor_ftr_is_placed(fg_p) &&
+                            (pc_outdoor_ftr_is_hidden(fg_p) || !pc_outdoor_ftr_can_edit())) {
+                            break;
+                        }
+#endif
                     /* Fallthrough */
                     case NAME_TYPE_ITEM1:
                         if (Player_actor_CheckItemPosition_forPickup(pos_p, max_dist_sq, max_dist_y, target_pos_p,
@@ -7300,6 +7306,12 @@ static mActor_name_t* Player_actor_Search_putin_item(ACTOR* actorx, xyz_t* targe
     if (fg_p != NULL && ITEM_IS_SIGNBOARD(*fg_p) != FALSE) {
         return fg_p;
     }
+#ifdef TARGET_PC
+    /* Placed furniture is solid, so like signs it is out of the normal reach. */
+    if (pc_outdoor_ftr_is_solid(fg_p)) {
+        return fg_p;
+    }
+#endif
 
     /* Now look for regular items */
     Player_actor_Get_PickupHandPosition(actorx, &pos, 20.0f);
@@ -7319,6 +7331,11 @@ static int Player_actor_check_putin_item(ACTOR* actorx, mActor_name_t* item_p, x
 
     if (fg_p != NULL) {
         *item_p = *fg_p;
+#ifdef TARGET_PC
+        if (pc_outdoor_ftr_is_placed(fg_p)) {
+            *item_p = mRmTp_FtrIdx2FtrItemNo(mRmTp_FtrItemNo2FtrIdx(*fg_p), mRmTp_DIRECT_SOUTH);
+        }
+#endif
         return TRUE;
     } else {
         *item_p = EMPTY_NO;

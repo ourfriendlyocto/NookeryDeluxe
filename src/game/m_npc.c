@@ -15,6 +15,9 @@
 #include "libultra/libultra.h"
 #include "jsyswrap.h"
 #include "ac_npc.h"
+#ifdef TARGET_PC
+#include "pc_outdoor_ftr.h"
+#endif
 
 static int mNpc_CheckIslandAnimalID(AnmPersonalID_c* anm_id);
 
@@ -4623,6 +4626,13 @@ extern int mNpc_RegistMaskNpc_summercamp(mActor_name_t mask_id, mActor_name_t np
     return res;
 }
 
+/* Villagers must not appear on, or be sent to, a tile with furniture standing on it. */
+#ifdef TARGET_PC
+#define mNpc_FG_ITEM(fg_p) (pc_outdoor_ftr_npc_item(fg_p))
+#else
+#define mNpc_FG_ITEM(fg_p) (*(fg_p))
+#endif
+
 extern int mNpc_CheckNpcSet_fgcol(mActor_name_t fg_item, u32 attribute) {
     int res = FALSE;
 
@@ -4651,7 +4661,7 @@ extern int mNpc_CheckNpcSet(int bx, int bz, int ut_x, int ut_z) {
     int res = FALSE;
 
     if (collision != NULL && items != NULL) {
-        res = mNpc_CheckNpcSet_fgcol(items[ut_z * UT_X_NUM + ut_x],
+        res = mNpc_CheckNpcSet_fgcol(mNpc_FG_ITEM(&items[ut_z * UT_X_NUM + ut_x]),
                                      collision[ut_z * UT_X_NUM + ut_x].data.unit_attribute);
     }
 
@@ -4683,7 +4693,7 @@ extern int mNpc_GetMakeUtNuminBlock_hard_area(int* ut_x, int* ut_z, int bx, int 
     if (items != NULL && col != NULL) {
         for (i = restrict_area; i < UT_Z_NUM - restrict_area; i++) {
             for (j = restrict_area; j < UT_X_NUM - restrict_area; j++) {
-                if (mNpc_CheckNpcSet_fgcol_hard(items[i * UT_X_NUM + j], col[i * UT_X_NUM + j].data.unit_attribute) == TRUE) {
+                if (mNpc_CheckNpcSet_fgcol_hard(mNpc_FG_ITEM(&items[i * UT_X_NUM + j]), col[i * UT_X_NUM + j].data.unit_attribute) == TRUE) {
                     /* Check that the height of each point on the unit is equal*/
                     if (col[i * UT_X_NUM + j].data.center == col[i * UT_X_NUM + j].data.top_left && col[i * UT_X_NUM + j].data.center == col[i * UT_X_NUM + j].data.bot_left &&
                         col[i * UT_X_NUM + j].data.center == col[i * UT_X_NUM + j].data.bot_right && col[i * UT_X_NUM + j].data.center == col[i * UT_X_NUM + j].data.top_right) {
@@ -4736,7 +4746,7 @@ extern int mNpc_GetMakeUtNuminBlock_area(int* ut_x, int* ut_z, int bx, int bz, i
     if (fg_top != NULL && col_top != NULL) {
         for (i = restrict_area; i < UT_Z_NUM - restrict_area; i++) {
             for (j = restrict_area; j < UT_X_NUM - restrict_area; j++) {
-                if (mNpc_CheckNpcSet_fgcol(fg_top[i * UT_X_NUM + j], col_top[i * UT_X_NUM + j].data.unit_attribute) ==
+                if (mNpc_CheckNpcSet_fgcol(mNpc_FG_ITEM(&fg_top[i * UT_X_NUM + j]), col_top[i * UT_X_NUM + j].data.unit_attribute) ==
                     TRUE) {
                     *fg_flag_p |= 1 << j;
                     candidates++;

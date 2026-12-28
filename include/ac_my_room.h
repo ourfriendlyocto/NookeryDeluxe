@@ -313,6 +313,11 @@ extern Gfx* aMR_IconNo2Gfx2(int icon_no);
 extern int aMR_RadioBgmNow(void);
 extern void aMR_ThrowItem_FurnitureLock(void);
 extern void aMR_ThrowItem_FurnitureUnlock(void);
+#ifdef TARGET_PC
+extern int aMR_IsOutdoorFurniture(mActor_name_t item);
+extern f32 aMR_GetFurnitureHeight(mActor_name_t item);
+extern void aMR_DrawOutdoorFurniture(GAME_PLAY* play, mActor_name_t item, const xyz_t* pos, s16 angle);
+#endif
 
 #ifdef __cplusplus
 }

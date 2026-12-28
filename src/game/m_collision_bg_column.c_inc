@@ -139,6 +139,24 @@ static int mCoBG_MakeOneColumnCollisionData(mCoBG_column_c* col, mCoBG_UnitInfo_
             return FALSE;
         }
 
+#ifdef TARGET_PC
+        if (ITEM_IS_FTR(ut_info->item) && pc_outdoor_ftr_is_solid(mFI_UtNum2UtFG(ut_info->ut_x, ut_info->ut_z))) {
+            f32 height = aMR_GetFurnitureHeight(ut_info->item);
+
+            col->pos.x = mFI_UT_WORLDSIZE_HALF_X_F + mFI_UT_WORLDSIZE_X_F * ut_info->ut_x;
+            col->pos.z = mFI_UT_WORLDSIZE_HALF_Z_F + mFI_UT_WORLDSIZE_Z_F * ut_info->ut_z;
+            col->pos.y = 0.0f;
+            col->pos.y = mCoBG_GetBgY_OnlyCenter_FromWpos2(col->pos, 0.0f);
+            /* Low pieces must still block, not become a step. */
+            col->height = col->pos.y + (height < 30.0f ? 30.0f : height);
+            col->radius = 19.0f;
+            col->ux = ut_info->ut_x;
+            col->uz = ut_info->ut_z;
+            col->atr_wall = FALSE;
+            return TRUE;
+        }
+#endif
+
         if (old_on_ground == TRUE && (ITEM_IS_HOLE(ut_info->item) || ut_info->item == HOLE_SHINE || ut_info->item == RSV_HOLE)) {
             col->pos.x = mFI_UT_WORLDSIZE_HALF_X_F + mFI_UT_WORLDSIZE_X_F * ut_info->ut_x;
             col->pos.z = mFI_UT_WORLDSIZE_HALF_Z_F + mFI_UT_WORLDSIZE_Z_F * ut_info->ut_z;

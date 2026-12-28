@@ -33,6 +33,7 @@
 #include "m_home.h"
 #include "lb_rtc.h"
 #include "game.h"
+#include "pc_outdoor_ftr.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -326,6 +327,8 @@ static int pc_save_write_gci_to(const char* gci_path) {
                       l_aram_block_p_table[mCD_ARAM_DATA_MAIL],
                       l_aram_block_p_table[mCD_ARAM_DATA_ORIGINAL],
                       l_aram_block_p_table[mCD_ARAM_DATA_DIARY])) return FALSE;
+    /* The town is safely on disk by now; losing this file must not fail the save. */
+    pc_outdoor_ftr_save();
     if (strcmp(gci_path, PC_GCI_PATH) == 0) {
         pc_save_loaded = TRUE;
         pc_save_load_status = PC_SAVE_LOADED;
@@ -354,6 +357,7 @@ static pc_save_result pc_save_read_gci(const char* path) {
         }
     }
     memcpy(&common_data.save.save, image.save, sizeof(Save_t));
+    pc_outdoor_ftr_load();
     memcpy(l_aram_block_p_table[mCD_ARAM_DATA_MAIL], image.mail, sizeof(*image.mail));
     memcpy(l_aram_block_p_table[mCD_ARAM_DATA_ORIGINAL], image.original, sizeof(*image.original));
     memcpy(l_aram_block_p_table[mCD_ARAM_DATA_DIARY], image.diary, sizeof(*image.diary));
@@ -732,6 +736,7 @@ int mCD_InitGameStart_bg(int player_no, int card_private_idx, int start_cond, s3
         pc_start_load_passport(player_no);
     }
     if (!mSDI_StartDataInit(gamePT, player_no, mode)) return mCD_TRANS_ERR_IOERROR;
+    if (mode == mSDI_INIT_MODE_NEW) pc_outdoor_ftr_load(); /* a new town starts without any */
     l_mcd_keep_startCond = start_cond;
     pc_save_ready = TRUE;
 
@@ -979,6 +984,7 @@ void mCD_toNextLand(void) {
     memcpy(Common_GetPointer(transition), &transition, sizeof(transition));
 
     memcpy(Common_GetPointer(save), save, sizeof(Save));
+    pc_outdoor_ftr_load();
 
     Common_Set(copy_protect, Save_Get(copy_protect));
     Save_Set(scene_no, scene_no);

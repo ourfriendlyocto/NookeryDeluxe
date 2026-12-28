@@ -10,6 +10,9 @@
 #include "libultra/libultra.h"
 #include "m_lib.h"
 #include "m_shop.h"
+#ifdef TARGET_PC
+#include "pc_outdoor_ftr.h"
+#endif
 
 /**
  * @brief Copies an array of items to the lost and found.
@@ -126,7 +129,12 @@ extern void mPB_keep_all_item_in_block(int blk_x, int blk_z) {
 
         /* only accept items in the 0x1XXX, 2XXX, and 3XXX range */
         item_type = ITEM_NAME_GET_TYPE(item);
-        if (item_type == NAME_TYPE_FTR0 || item_type == NAME_TYPE_ITEM1 || item_type == NAME_TYPE_FTR1) {
+        if (
+#ifdef TARGET_PC
+            /* Furniture that was placed on purpose stays, like signs do. */
+            !pc_outdoor_ftr_is_placed(block_items) &&
+#endif
+            (item_type == NAME_TYPE_FTR0 || item_type == NAME_TYPE_ITEM1 || item_type == NAME_TYPE_FTR1)) {
             if (count < mPB_POLICE_BOX_ITEM_STORAGE_COUNT) {
                 /* space is still available, so directly add it */
                 new_items[count] = item;

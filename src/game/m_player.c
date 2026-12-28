@@ -27,6 +27,10 @@
 #include "ac_set_ovl_gyoei.h"
 #include "m_vibctl.h"
 #include "m_debug.h"
+#ifdef TARGET_PC
+#include "pc_outdoor_ftr.h"
+#include "m_room_type.h"
+#endif
 
 #ifdef MOUSE_INPUT
 #include "game_pointer.h"

@@ -24,8 +24,14 @@ extern "C" {
 #define FONT_SIZE 256
 */
 
+#ifdef TARGET_PC
+/* Room for a town full of outdoor furniture */
+#define POLY_OPA_SIZE 32768
+#define POLY_XLU_SIZE 12288
+#else
 #define POLY_OPA_SIZE 9952
 #define POLY_XLU_SIZE 2048
+#endif
 #define OVERLAY_SIZE 1024
 #define WORK_SIZE 128
 #define UNK_BUF0_SIZE 32

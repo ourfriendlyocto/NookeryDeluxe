@@ -2368,3 +2368,77 @@ extern void aMR_SameFurnitureSwitchOFF(u16 ftr_name) {
         used++;
     }
 }
+
+#ifdef TARGET_PC
+/* Furniture outside has no room actor, so only pieces that are nothing but a model can stand there:
+ * one tile, no moving parts and no code of their own. */
+extern int aMR_IsOutdoorFurniture(mActor_name_t item) {
+    aFTR_PROFILE* profile;
+
+    if (!ITEM_IS_FTR(item) || ITEM_IS_MYMANNIQUIN(item) || ITEM_IS_MYUMBRELLA(item)) {
+        return FALSE;
+    }
+
+    profile = aMR_GetFurnitureProfile(mRmTp_FtrItemNo2FtrIdx(item));
+    return profile != NULL && profile->shape == aFTR_SHAPE_TYPEA && profile->rig == NULL &&
+           profile->tex_anim == NULL && profile->vtable == NULL &&
+           (profile->opaque0 != NULL || profile->opaque1 != NULL || profile->translucent0 != NULL ||
+            profile->translucent1 != NULL);
+}
+
+extern f32 aMR_GetFurnitureHeight(mActor_name_t item) {
+    aFTR_PROFILE* profile = aMR_GetFurnitureProfile(mRmTp_FtrItemNo2FtrIdx(item));
+
+    return profile != NULL ? profile->height : 0.0f;
+}
+
+static void aMR_SetOutdoorDrawMode(GRAPH* graph, int alpha_edge, int adjust_mode) {
+    OPEN_DISP(graph);
+
+    gDPSetTexEdgeAlpha(NEXT_POLY_OPA_DISP, alpha_edge);
+    gDPSetTexEdgeAlpha(NEXT_POLY_XLU_DISP, alpha_edge);
+    gDPSetTextureAdjustMode(NEXT_POLY_OPA_DISP, adjust_mode);
+    gDPSetTextureAdjustMode(NEXT_POLY_XLU_DISP, adjust_mode);
+
+    CLOSE_DISP(graph);
+}
+
+/* The model part of aMR_DrawOneFurniture, without a furniture actor. */
+extern void aMR_DrawOutdoorFurniture(GAME_PLAY* play, mActor_name_t item, const xyz_t* pos, s16 angle) {
+    GAME* game = &play->game;
+    GRAPH* graph = game->graph;
+    u16 ftr_no = mRmTp_FtrItemNo2FtrIdx(item);
+    aFTR_PROFILE* profile = aMR_GetFurnitureProfile(ftr_no);
+    LightsN* lights;
+    xyz_t center = *pos;
+
+    if (profile == NULL) {
+        return;
+    }
+
+    aMR_SetOutdoorDrawMode(graph, aMR_GetAlphaEdge(ftr_no), aMR_DrawDolphinMode(ftr_no) ? G_TA_DOLPHIN : G_TA_N64);
+    _texture_z_light_fog_prim_xlu(graph);
+    _texture_z_light_fog_prim(graph);
+
+    lights = Global_light_read(&play->global_light, graph);
+    LightsN_list_check(lights, play->global_light.list, &center);
+    LightsN_disp(lights, graph);
+
+    aMR_LoadTexture(profile, game);
+    aMR_LoadPallet(profile, game);
+    if (profile->kankyo_map == aFTR_KANKYO_MAP_OPA) {
+        Setpos_HiliteReflect_init(&center, play);
+    } else if (profile->kankyo_map == aFTR_KANKYO_MAP_XLU) {
+        Setpos_HiliteReflect_xlu_init(&center, play);
+    }
+
+    Matrix_push();
+    Matrix_translate(pos->x, ftr_no == FTR_SUM_MEZACLOCK ? pos->y - 4.0f : pos->y, pos->z, MTX_LOAD);
+    Matrix_RotateY(angle, MTX_MULT);
+    Matrix_scale(profile->scale, profile->scale, profile->scale, MTX_MULT);
+    aMR_DrawRegistModel(profile, game);
+    Matrix_pull();
+
+    aMR_SetOutdoorDrawMode(graph, 127, G_TA_N64);
+}
+#endif

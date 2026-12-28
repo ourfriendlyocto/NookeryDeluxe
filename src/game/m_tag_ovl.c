@@ -1,4 +1,7 @@
 #include "m_tag_ovl.h"
+#ifdef TARGET_PC
+#include "pc_outdoor_ftr.h"
+#endif
 
 #ifdef TARGET_PC
 #include "game_pointer.h"
@@ -188,6 +191,9 @@ static void mTG_music_listen_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_music_takeout_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_plant_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_field_put_proc(Submenu*, mSM_MenuInfo_c*);
+#ifdef TARGET_PC
+static void mTG_field_place_ftr_proc(Submenu*, mSM_MenuInfo_c*);
+#endif
 static void mTG_room_put_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_put_all_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_dump_mail_mark_conf_proc(Submenu*, mSM_MenuInfo_c*);
@@ -248,6 +254,13 @@ static mTG_tag_word_c mTG_tag_word_field_sign = {
     "Erect           ",
     &mTG_field_put_proc,
 };
+
+#ifdef TARGET_PC
+static mTG_tag_word_c mTG_tag_word_field_place_ftr = {
+    "Place           ",
+    &mTG_field_place_ftr_proc,
+};
+#endif
 
 static mTG_tag_word_c mTG_tag_word_dump_mail = {
     "Yes             ",
@@ -621,6 +634,23 @@ static mTG_tag_word_c* mTG_field_default_bury[] = {
     &mTG_tag_word_zimenniumeru,
     &mTG_tag_word_yameru,
 };
+
+#ifdef TARGET_PC
+static mTG_tag_word_c* mTG_field_ftr[] = {
+    &mTG_tag_word_tukamu,
+    &mTG_tag_word_field_place_ftr,
+    &mTG_tag_word_zimennioku,
+    &mTG_tag_word_yameru,
+};
+
+static mTG_tag_word_c* mTG_field_ftr_bury[] = {
+    &mTG_tag_word_tukamu,
+    &mTG_tag_word_field_place_ftr,
+    &mTG_tag_word_zimennioku,
+    &mTG_tag_word_zimenniumeru,
+    &mTG_tag_word_yameru,
+};
+#endif
 
 static mTG_tag_word_c* mTG_field_letter[] = {
     &mTG_tag_word_tukamu,
@@ -1144,6 +1174,10 @@ static mTG_tag_data_c mTG_label_table[] = {
     { mTG_tag_nw_select_put, ARRAY_COUNT(mTG_tag_nw_select_put) },           /* mTG_TYPE_TAG_NW_SELECT_PUT */
     { NULL, 0 },                                                             /* mTG_TYPE_76 */
     { mTG_tag_password_item, ARRAY_COUNT(mTG_tag_password_item) },           /* mTG_TYPE_TAG_PASSWORD_ITEM */
+#ifdef TARGET_PC
+    { mTG_field_ftr, ARRAY_COUNT(mTG_field_ftr) },                           /* mTG_TYPE_FIELD_FTR */
+    { mTG_field_ftr_bury, ARRAY_COUNT(mTG_field_ftr_bury) },                 /* mTG_TYPE_FIELD_FTR_BURY */
+#endif
 };
 
 static void mTG_init_tag_data_item_win(Submenu*);
@@ -4008,6 +4042,30 @@ static void mTG_field_put_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     }
 }
 
+#ifdef TARGET_PC
+/* Stand furniture up outside. Uses the rules for signs: flat ground, clear of paths between acres. */
+static void mTG_field_place_ftr_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
+    GAME_PLAY* play = (GAME_PLAY*)gamePT;
+    ACTOR* player = GET_PLAYER_ACTOR_ACTOR(play);
+    int idx = mTG_get_table_idx(&submenu->overlay->tag_ovl->tags[0]);
+    mActor_name_t item = Now_Private->inventory.pockets[idx];
+    xyz_t pos[5];
+    int count = mTG_search_put_pos2(player, pos, FALSE, FALSE, ARRAY_COUNT(pos), TRUE, TRUE, TRUE);
+    int i;
+
+    for (i = 0; i < count; i++) {
+        if (pc_outdoor_ftr_can_place_at(&pos[i]) && pc_outdoor_ftr_place(item, &pos[i], &player->world.position)) {
+            mPr_SetPossessionItem(Now_Private, idx, EMPTY_NO, mPr_ITEM_COND_NORMAL);
+            mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
+            mTG_close_window(submenu, menu_info, FALSE);
+            return;
+        }
+    }
+
+    mTG_open_warning_window(submenu, menu_info, mWR_WARNING_PUT_FURNITURE);
+}
+#endif
+
 static void mTG_room_put_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     GAME_PLAY* play = (GAME_PLAY*)gamePT;
     ACTOR* player = GET_PLAYER_ACTOR_ACTOR(play);
@@ -6723,6 +6781,12 @@ static int mTG_select_tag_decide_item_normal(Submenu* submenu, mActor_name_t ite
         ret_tag_type = mTG_TYPE_TAISOU_CARD;
     } else if (type == NAME_TYPE_FTR0 || type == NAME_TYPE_FTR1) {
         ret_tag_type = tag_type[Common_Get(field_type)][ITEM1_CAT_CLOTH];
+#ifdef TARGET_PC
+        if (ret_tag_type == mTG_TYPE_FIELD_DEFAULT && pc_outdoor_ftr_can_edit() &&
+            pc_outdoor_ftr_can_place_item(item)) {
+            ret_tag_type = mTG_TYPE_FIELD_FTR;
+        }
+#endif
     } else if (ITEM_IS_WISP(item)) {
         int wisp_cnt = ITEM_IS_WISP(item) ? (1 + (item - ITM_SPIRIT0)) : 0;
 
@@ -6778,6 +6842,10 @@ static int mTG_select_tag_decide_item_normal(Submenu* submenu, mActor_name_t ite
                    (type != NAME_TYPE_ITEM1 || category != ITEM1_CAT_INSECT)) {
             if (ret_tag_type == mTG_TYPE_FIELD_DEFAULT) {
                 ret_tag_type = mTG_TYPE_FIELD_DEFAULT_BURY;
+#ifdef TARGET_PC
+            } else if (ret_tag_type == mTG_TYPE_FIELD_FTR) {
+                ret_tag_type = mTG_TYPE_FIELD_FTR_BURY;
+#endif
             } else if (ret_tag_type == mTG_TYPE_FIELD_LETTER) {
                 ret_tag_type = mTG_TYPE_FIELD_LETTER_BURY;
             } else if (ret_tag_type == mTG_TYPE_FIELD_LETTERS) {

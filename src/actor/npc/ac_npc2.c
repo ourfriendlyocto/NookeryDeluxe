@@ -17,6 +17,9 @@
 #include "m_event_map_npc.h"
 #include "m_malloc.h"
 #ifdef TARGET_PC
+#include "pc_outdoor_ftr.h"
+#endif
+#ifdef TARGET_PC
 #include "pc_bswap.h"
 #endif
 

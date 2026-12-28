@@ -60,6 +60,7 @@ folder. We support .gci files, you can just use your dolphin save if you are mig
 - Widescreen support
 - Unlocked framerate
 - Borderless acres
+- Outdoor furniture: choose Place on simple one-tile furniture, A to turn it (no tool in hand), B to pick it up
 - Dolphin HD texture pack support
 - Full mouse support for walking, inventory and all of the overlays
 - Keyboard support for typing letters

@@ -3,6 +3,9 @@
 #include "m_scene_table.h"
 #include "m_random_field.h"
 #include "m_common_data.h"
+#ifdef TARGET_PC
+#include "pc_outdoor_ftr.h"
+#endif
 #include "m_name_table.h"
 #include "m_play.h"
 #include "libultra/libultra.h"
@@ -1314,6 +1317,9 @@ extern int mFI_BlockUtNumtoFGSet(mActor_name_t item, int bx, int bz, int ut_x, i
         int ut_num = mFI_GetUtNum(ut_x, ut_z);
 
         res = TRUE;
+#ifdef TARGET_PC
+        pc_outdoor_ftr_on_fg_write(&fg_p[ut_num]);
+#endif
         fg_p[ut_num] = item;
     }
 
@@ -1351,6 +1357,9 @@ extern int mFI_UtNumtoFGSet_common(mActor_name_t item, int ut_x, int ut_z, int u
     }
 #endif
 
+#ifdef TARGET_PC
+    pc_outdoor_ftr_on_fg_write(&g_fdinfo->block_info[block_num].fg_info.items_p[ut_num]);
+#endif
     g_fdinfo->block_info[block_num].fg_info.items_p[ut_num] = item;
     
     if (update) {
