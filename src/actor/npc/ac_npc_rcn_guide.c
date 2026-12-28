@@ -10,6 +10,9 @@
 #include "m_font.h"
 #include "m_house.h"
 #include "ac_intro_demo.h"
+#ifdef TARGET_PC
+#include "pc_skip_nook_job.h"
+#endif
 
 /* sizeof(aNRG_talk_data_c) == 0x0C */
 typedef struct rcn_guide_talk_data_s {

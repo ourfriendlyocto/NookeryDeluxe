@@ -8,6 +8,9 @@
 #include "m_bgm.h"
 #include "m_player_lib.h"
 #include "m_house.h"
+#ifdef TARGET_PC
+#include "pc_skip_nook_job.h"
+#endif
 
 enum {
     aID_ACT_FIRST_SET,
@@ -59,6 +62,10 @@ static void aID_actor_ct(ACTOR* actorx, GAME* game) {
     bzero(&aID_clip, sizeof(aID_clip));
     Common_Get(clip).demo_clip->demo_class = actorx;
     Common_Get(clip).demo_clip->type = mDemo_CLIP_TYPE_INTRO_DEMO;
+
+#ifdef TARGET_PC
+    pc_skip_job_reset();
+#endif
 
     if (mEv_CheckFirstIntro() == TRUE) {
         if (Common_Get(field_type) == mFI_FIELDTYPE_FG) {

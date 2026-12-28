@@ -316,6 +316,9 @@ static int mMsg_Main_Cursol_SetSelectString_ControlCursol(mMsg_Window_c* msg_p, 
         str4, mChoice_CHOICE_STRING_LEN,
         str5, mChoice_CHOICE_STRING_LEN
       );
+#ifdef TARGET_PC
+      pc_skip_job_add_choice(mChoice_Get_base_window_p(), msg_p->msg_data->msg_no);
+#endif
     }
   }
 

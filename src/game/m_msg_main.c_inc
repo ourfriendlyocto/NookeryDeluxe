@@ -329,6 +329,21 @@ static int mMsg_LoadMsgData(mMsg_Data_c* msg_data, int index, int cut) {
         u32 addr;
         u32 size;
 
+#ifdef TARGET_PC
+        if (pc_skip_job_is_msg(index)) {
+            if (pc_skip_job_load_msg(index, msg_data->text_buf.data, mMsg_MSG_BUF_MAX) == 0) {
+                msg_data->data_loaded = FALSE;
+                return FALSE;
+            }
+
+            msg_data->msg_no = index;
+            msg_data->data_loaded = TRUE;
+            msg_data->msg_len = mMsg_Count_MsgData(msg_data->text_buf.data);
+            msg_data->cut = cut;
+            return TRUE;
+        }
+#endif
+
         mFRm_set_msg_idx(index);
         mMsg_Get_MsgDataAddressAndSize(index, &addr, &size);
 
@@ -388,7 +403,12 @@ static void mMsg_Set_LeadingCursolJust(mMsg_Window_c* msg_p) {
 }
 
 extern int mMsg_ChangeMsgData(mMsg_Window_c* msg_p, int index) {
+#ifdef TARGET_PC
+    if (((index >= 0 && index < MSG_MAX) || pc_skip_job_is_msg(index)) &&
+        mMsg_LoadMsgData(msg_p->msg_data, index, FALSE)) {
+#else
     if (index >= 0 && index < MSG_MAX && mMsg_LoadMsgData(msg_p->msg_data, index, FALSE)) {
+#endif
         mMsg_Set_LeadingCursolJust(msg_p);
         msg_p->end_text_cursor_idx = 0;
         mMsg_Clear_CursolIndex(msg_p);

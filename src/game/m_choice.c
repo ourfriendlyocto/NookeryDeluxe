@@ -2,6 +2,7 @@
 
 #ifdef TARGET_PC
 #include "game_pointer.h"
+#include "pc_skip_nook_job.h"
 #endif
 
 #include "audio.h"

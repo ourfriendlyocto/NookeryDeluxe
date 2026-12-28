@@ -300,6 +300,7 @@ set(PC_SOURCES
     ${PC_ROOT}/src/acgc_game_pointer.cpp
     ${PC_ROOT}/src/acgc_game_pointer_host.cpp
     ${PC_ROOT}/src/pc_save_bswap.c
+    ${PC_ROOT}/src/pc_skip_nook_job.c
     ${PC_ROOT}/src/pc_nes_fixnes.c
     ${PC_ROOT}/src/pc_assets.c
     ${PC_ROOT}/src/pc_emu64_geometry_cache.cpp

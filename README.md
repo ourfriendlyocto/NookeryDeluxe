@@ -72,7 +72,7 @@ folder. We support .gci files, you can just use your dolphin save if you are mig
 - Extended date support up to year 3000
 - Custom UI
 - Update checker for new releases
-- Quality-of-life options: fast text, single-player shop upgrades, optional Resetti, outdoor camera control, tool switch with D-pad and more!
+- Quality-of-life options: skipping Tom Nook's part-time job, fast text, single-player shop upgrades, optional Resetti, outdoor camera control, tool switch with D-pad and more!
 
 ## Credits
 

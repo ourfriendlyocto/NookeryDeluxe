@@ -4,7 +4,11 @@ static void mChoice_determimation_set(mChoice_c* choice) {
 
     bcopy(choice_data->strings[idx], choice_data->determination_string, mChoice_CHOICE_STRING_LEN);
     choice_data->determination_len = choice_data->string_lens[idx];
+#ifdef TARGET_PC
+    choice_data->selected_choice_idx = pc_skip_job_picked(idx);
+#else
     choice_data->selected_choice_idx = idx;
+#endif
 }
 
 #ifdef MOUSE_INPUT
