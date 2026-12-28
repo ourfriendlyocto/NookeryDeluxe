@@ -20,6 +20,7 @@
 #include "acgc/input_profiles.hpp"
 #include "acgc/data.hpp"
 #include "acgc/disc.hpp"
+#include "acgc/discord.hpp"
 #include "acgc/legacy_input.hpp"
 #include "acgc/settings.hpp"
 #include "acgc/texture_replacements.hpp"
@@ -136,6 +137,7 @@ bool ac_aurora_begin_frame() {
 
     acgc::controller_ports::update();
     acgc::update_settings();
+    acgc::discord::update(acgc::discord::Phase::Game);
     update_render_size();
     s_frame_started = aurora_begin_frame();
     acgc::input::game_pointer().set_running(s_frame_started && aurora_get_timescale() != 0.0f);
@@ -185,6 +187,12 @@ struct SettingsGuard {
     ~SettingsGuard()
     {
         acgc::shutdown_settings();
+    }
+};
+
+struct DiscordGuard {
+    ~DiscordGuard() {
+        acgc::discord::shutdown();
     }
 };
 
@@ -464,6 +472,7 @@ bool run_prelaunch()
         }
         acgc::controller_ports::update();
         acgc::update_settings();
+        acgc::discord::update(acgc::discord::Phase::Prelaunch);
         if (state.quitRequested || paused || !aurora_begin_frame()) {
             continue;
         }
@@ -522,6 +531,7 @@ int main(int argc, char* argv[]) {
     }
     const auto settings_result = acgc::load_settings(user_path, legacy_settings);
     SettingsGuard settings_guard;
+    DiscordGuard discord_guard;
     if (settings_result.importedLegacy) {
         ConfigLog.info("Legacy settings migration completed");
     }

@@ -264,6 +264,7 @@ set(PC_SOURCES
     ${PC_ROOT}/src/acgc_controller_ports.cpp
     ${PC_ROOT}/src/acgc_data.cpp
     ${PC_ROOT}/src/acgc_disc.cpp
+    ${PC_ROOT}/src/acgc_discord.cpp
     ${PC_ROOT}/src/acgc_input_profiles.cpp
     ${PC_ROOT}/src/acgc_legacy_input.cpp
     ${PC_ROOT}/src/acgc_settings.cpp
@@ -293,6 +294,7 @@ set(PC_SOURCES
     ${PC_ROOT}/src/ui/ui.cpp
     ${PC_ROOT}/src/pc_audio.c
     ${PC_ROOT}/src/pc_clock.c
+    ${PC_ROOT}/src/pc_game_activity.c
     ${PC_ROOT}/src/pc_gci.c
     ${PC_ROOT}/src/pc_m_card.c
     ${PC_ROOT}/src/acgc_game_pointer.cpp
@@ -469,6 +471,18 @@ else ()
 endif ()
 borealis_configure_android_application(acgc)
 
+# Application ID from https://discord.com/developers/applications (public, not a secret).
+set(ACGC_DISCORD_APPLICATION_ID "" CACHE STRING "Discord application ID for Rich Presence (empty = disabled)")
+if (NOT ACGC_DISCORD_APPLICATION_ID MATCHES "^[0-9]*$")
+    message(FATAL_ERROR "ACGC_DISCORD_APPLICATION_ID must contain only digits")
+endif ()
+if (ACGC_DISCORD_APPLICATION_ID)
+    message(STATUS "Discord Rich Presence: application ${ACGC_DISCORD_APPLICATION_ID}")
+else ()
+    message(STATUS "Discord Rich Presence: disabled (ACGC_DISCORD_APPLICATION_ID is not set)")
+endif ()
+target_compile_definitions(acgc PRIVATE "ACGC_DISCORD_APPLICATION_ID=\"${ACGC_DISCORD_APPLICATION_ID}\"")
+
 if (UNIX)
     target_link_libraries(acgc PRIVATE m)
 endif ()
@@ -488,6 +502,7 @@ target_link_libraries(acgc PRIVATE
     borealis::crash
     borealis::data
     borealis::disc
+    borealis::discord
     borealis::file_select
     borealis::log
     borealis::ui

@@ -130,6 +130,13 @@ struct UserSettings {
         explicit Input(borealis::config::Registry& registry);
     } input;
 
+    struct Discord {
+        borealis::config::Var<bool> richPresence;
+        borealis::config::Var<bool> showTownName;
+
+        explicit Discord(borealis::config::Registry& registry);
+    } discord;
+
     UserSettings();
 };
 

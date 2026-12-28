@@ -2,6 +2,11 @@
 
 #include <borealis/app_info.hpp>
 
+// Set by CMake; empty disables Discord Rich Presence.
+#ifndef ACGC_DISCORD_APPLICATION_ID
+#define ACGC_DISCORD_APPLICATION_ID ""
+#endif
+
 namespace acgc {
 
 inline constexpr borealis::AppInfo AppInfo{
@@ -9,7 +14,7 @@ inline constexpr borealis::AppInfo AppInfo{
     .appName = "Nookery",
     .githubOwner = "flyngmt",
     .githubRepo = "ACGC-PC-Port",
-    .discordApplicationId = {},
+    .discordApplicationId = ACGC_DISCORD_APPLICATION_ID,
 };
 
 } // namespace acgc

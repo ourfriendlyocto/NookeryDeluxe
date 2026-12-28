@@ -262,8 +262,13 @@ UserSettings::Input::Input(borealis::config::Registry& registry)
 {
 }
 
+UserSettings::Discord::Discord(borealis::config::Registry& registry)
+    : richPresence(registry, "discord.richPresence", true), showTownName(registry, "discord.showTownName", true)
+{
+}
+
 UserSettings::UserSettings()
-    : backend(registry), video(registry), enhancements(registry), audio(registry), input(registry)
+    : backend(registry), video(registry), enhancements(registry), audio(registry), input(registry), discord(registry)
 {
 }
 

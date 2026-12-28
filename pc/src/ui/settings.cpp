@@ -4,6 +4,7 @@
 #include "acgc/ui/scrolling_background.hpp"
 
 #include "acgc/data.hpp"
+#include "acgc/discord.hpp"
 #include "acgc/settings.hpp"
 #include "acgc/texture_replacements.hpp"
 #include "acgc/ui/bool_button.hpp"
@@ -403,6 +404,14 @@ SettingsWindow::SettingsWindow()
                  localization::get("settings.startup.skip_prelaunch_help"));
         add_bool(left, right, current.backend.checkForUpdates, localization::get("settings.startup.check_updates"),
                  localization::get("settings.startup.check_updates_help"));
+
+        if (discord::supported()) {
+            left.add_section(localization::get("settings.discord.section"));
+            add_bool(left, right, current.discord.richPresence, localization::get("settings.discord.rich_presence"),
+                     localization::get("settings.discord.rich_presence_help"));
+            add_bool(left, right, current.discord.showTownName, localization::get("settings.discord.show_town_name"),
+                     localization::get("settings.discord.show_town_name_help"));
+        }
     });
 
 #if ACGC_HAS_WINDOW_CONTROLS
