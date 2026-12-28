@@ -68,6 +68,7 @@ folder. We support .gci files, you can just use your dolphin save if you are mig
 - Touch controls on Android/iOS, with a layout editor and vibration
 - Built-in NES emulator that allows loading your own ROMs from the `nes_roms` folder
 - Multiple towns in Card B so you can select where you want to visit easily
+- Wardrobe storage: 160 slots per player, opened from any wardrobe, dresser or closet at home
 - Ability to visit the island without a GBA
 - Extended date support up to year 3000
 - Custom UI

@@ -275,7 +275,8 @@ int pc_gci_write(const char* gci_path, const Save_t* save, const mCD_keep_mail_c
     }
 
     save_copy = (Save_t*)(file_data + GCI_SAVE_MAIN_OFFSET);
-    memcpy(save_copy, save, sizeof(Save_t));
+    /* Including the unused end of the block, where pc_storage.c keeps its data in disk byte order. */
+    memcpy(save_copy, save, sizeof(Save));
 
     pc_save_bswap(save_copy, PC_BSWAP_TO_BE);
     {
@@ -283,7 +284,7 @@ int pc_gci_write(const char* gci_path, const Save_t* save, const mCD_keep_mail_c
         chk_ptr[0] = 0;
         chk_ptr[1] = 0;
     }
-    checksum = pc_checksum_be((const u8*)save_copy, sizeof(Save_t), 0);
+    checksum = pc_checksum_be((const u8*)save_copy, sizeof(Save), 0);
     pc_store_be16((u8*)&save_copy->save_check.checksum, checksum);
 
     memcpy(file_data + GCI_SAVE_BACK_OFFSET, file_data + GCI_SAVE_MAIN_OFFSET, sizeof(Save));

@@ -24,6 +24,9 @@
 #include "m_editEndChk_ovl.h"
 #include "m_warning_ovl.h"
 #include "m_cpmail_ovl.h"
+#ifdef TARGET_PC
+#include "pc_storage_ovl.h"
+#endif
 #include "m_cpwarning_ovl.h"
 #include "m_cpedit_ovl.h"
 #include "m_catalog_ovl.h"
@@ -1948,6 +1951,18 @@ static mSM_Ovl_dlftbl_c mSM_program_dlftbl[] = {
         &mPC_passwordChk_ovl_set_proc,
         FALSE,
     },
+#ifdef TARGET_PC
+    {
+        0,
+        0,
+        NULL,
+        NULL,
+        &mST_storage_ovl_construct,
+        &mST_storage_ovl_destruct,
+        &mST_storage_ovl_set_proc,
+        FALSE,
+    },
+#endif
 };
 
 // clang-format off
@@ -2043,6 +2058,9 @@ static void mSM_set_other_seg(Submenu* submenu) {
         mSM_OVL_FLAG_NONE,
         mSM_OVL_FLAG_NONE,
         mSM_OVL_FLAG_NONE,
+#ifdef TARGET_PC
+        mSM_OVL_FLAG_USE_ITEM | mSM_OVL_FLAG_USE_TAG | mSM_OVL_FLAG_USE_HAND,
+#endif
     };
 
     int flg = flg_table[submenu->current_menu_type];
@@ -2121,6 +2139,9 @@ static void mSM_set_new_start_data(Submenu* submenu) {
         { 0.0, 300.0, 0.0, 75.0, },
         { 0.0, 300.0, 0.0, 75.0, },
         { 0.0, 300.0, 0.0, 75.0, },
+#ifdef TARGET_PC
+        { 300.0, 0.0, 75.0, 0.0, },
+#endif
     };
     // clang-format on
     int type = submenu->menu_type;
@@ -2142,6 +2163,12 @@ static void mSM_set_new_start_data(Submenu* submenu) {
     if (type == mSM_OVL_INVENTORY && submenu->param0 == mSM_IV_OPEN_CPMAIL) {
         menu->position[0] = -300.0f;
     }
+
+#ifdef TARGET_PC
+    if (type == mSM_OVL_INVENTORY && submenu->param0 == mSM_IV_OPEN_STORAGE) {
+        menu->position[0] = -300.0f;
+    }
+#endif
 
     if (type == mSM_OVL_NEEDLEWORK && submenu->param0 == 2) {
         menu->position[0] = -300.0f;

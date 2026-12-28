@@ -18,6 +18,9 @@
 #include "m_mark_room.h"
 #include "sys_matrix.h"
 #include "m_rcp.h"
+#ifdef TARGET_PC
+#include "pc_storage.h"
+#endif
 
 enum {
     aMR_ICON_LEAF,
@@ -265,6 +268,19 @@ static int aMR_ItemPutInFurniture(FTR_ACTOR* ftr_actor, mActor_name_t item) {
 
     return FALSE;
 }
+
+#ifdef TARGET_PC
+/* Things left in the wardrobe the old way go into storage, as far as they fit. */
+static void aMR_MoveItemsToStorage(FTR_ACTOR* ftr_actor) {
+    int i;
+
+    for (i = 0; i < aFTR_KEEP_ITEM_COUNT; i++) {
+        if (ftr_actor->items[i] != EMPTY_NO && pc_storage_put(ftr_actor->items[i], 0)) {
+            ftr_actor->items[i] = EMPTY_NO;
+        }
+    }
+}
+#endif
 
 static int aMR_ItemNo2IconNo(mActor_name_t item_no) {
     if (ITEM_IS_FTR(item_no)) {

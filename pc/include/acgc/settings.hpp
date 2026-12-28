@@ -102,6 +102,7 @@ struct UserSettings {
         borealis::config::Var<int> preloadTextures;
         borealis::config::Var<bool> disableResetti;
         borealis::config::Var<bool> disableShopVisitorRequirement;
+        borealis::config::Var<bool> wardrobeStorage;
         borealis::config::Var<bool> borderlessAcres;
         borealis::config::Var<bool> pillarboxNes;
         borealis::config::Var<bool> fastText;

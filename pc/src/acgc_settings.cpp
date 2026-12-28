@@ -238,6 +238,7 @@ UserSettings::Enhancements::Enhancements(borealis::config::Registry& registry)
     : preloadTextures(registry, "enhancements.preloadTextures", 0, { .min = 0, .max = 2 }),
       disableResetti(registry, "gameplay.disableResetti", false),
       disableShopVisitorRequirement(registry, "gameplay.disableShopVisitorRequirement", false),
+      wardrobeStorage(registry, "gameplay.wardrobeStorage", true),
       borderlessAcres(registry, "gameplay.borderlessAcres", true),
       pillarboxNes(registry, "gameplay.pillarboxNes", true), fastText(registry, "gameplay.fastText", true),
       travelMoveOutChance(registry, "gameplay.travelMoveOutChance", TravelMoveOutChance::Default)
@@ -345,6 +346,7 @@ void apply_settings_bridge(bool refreshGameplay)
     g_pc_settings.preload_textures = current.enhancements.preloadTextures.get();
     g_pc_settings.disable_resetti = current.enhancements.disableResetti.get() ? 1 : 0;
     g_pc_settings.disable_shop_visitor_req = current.enhancements.disableShopVisitorRequirement.get() ? 1 : 0;
+    g_pc_settings.wardrobe_storage = current.enhancements.wardrobeStorage.get() ? 1 : 0;
     g_pc_settings.borderless_acres = current.enhancements.borderlessAcres.get() ? 1 : 0;
     g_pc_settings.nes_aspect = current.enhancements.pillarboxNes.get() ? 1 : 0;
     g_pc_settings.fast_text = current.enhancements.fastText.get() ? 1 : 0;

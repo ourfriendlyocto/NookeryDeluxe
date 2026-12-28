@@ -2828,6 +2828,15 @@ static void aMR_SetFtrDemoMsg(MY_ROOM_ACTOR* my_room) {
             FTR_ACTOR* ftr_actor = &l_aMR_work.ftr_actor_list[my_room->demo_ftrID];
             u32 player_no = Common_Get(player_no);
 
+#ifdef TARGET_PC
+            if (my_room->msg_timer > 0 && aMR_CheckRoomOwner(player_no, my_room) && pc_storage_is_available()) {
+                /* No conversation, so let the doors finish opening before the window covers them. */
+                if (ftr_actor->demo_status == 4) {
+                    aMR_MoveItemsToStorage(ftr_actor);
+                    my_room->requested_msg_type = aMR_MSG_STATE_OPEN_SUBMENU;
+                }
+            } else
+#endif
             if (my_room->msg_timer > 0) {
                 if (aMR_GetItemCountInFurniture(ftr_actor) <= 0) {
                     if (aMR_CheckRoomOwner(player_no, my_room)) {

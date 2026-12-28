@@ -421,6 +421,11 @@ static void aMR_MsgControlOpenSubmenu(ACTOR* actorx, GAME* game) {
     Submenu* submenu = &play->submenu;
 
     if (mDemo_CheckDemo() == FALSE) {
+#ifdef TARGET_PC
+        if (pc_storage_is_available()) {
+            mSM_open_submenu(submenu, mSM_OVL_INVENTORY, mSM_IV_OPEN_STORAGE, 0);
+        } else
+#endif
         mSM_open_submenu(submenu, mSM_OVL_INVENTORY, mSM_IV_OPEN_PUTIN_FTR, 0);
         mChoice_Clear_ChoseNum(mChoice_Get_base_window_p());
         my_room->requested_msg_type = aMR_MSG_STATE_ITEM_PUT_IN;

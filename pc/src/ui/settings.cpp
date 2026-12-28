@@ -649,6 +649,9 @@ SettingsWindow::SettingsWindow()
         add_bool(left, right, current.enhancements.disableShopVisitorRequirement,
                  localization::get("settings.gameplay.single_player_shop"),
                  localization::get("settings.gameplay.single_player_shop_help"));
+        add_bool(left, right, current.enhancements.wardrobeStorage,
+                 localization::get("settings.gameplay.wardrobe_storage"),
+                 localization::get("settings.gameplay.wardrobe_storage_help"));
 
         left.register_control(
             left.add_child<DropdownButton>(bind_dropdown(current.enhancements.travelMoveOutChance, {

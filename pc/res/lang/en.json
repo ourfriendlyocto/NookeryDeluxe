@@ -230,6 +230,8 @@
   "settings.gameplay.travel_move_out": "Travel Move-Out Chance",
   "settings.gameplay.travel_move_out.default": "Default",
   "settings.gameplay.travel_move_out_help": "How often the villager planning to move follows you to another town. Default always follows, like the original game.",
+  "settings.gameplay.wardrobe_storage": "Wardrobe Storage",
+  "settings.gameplay.wardrobe_storage_help": "Wardrobes, dressers and closets in your house open one shared storage with 160 slots. When off, each holds three items as in the original game, and anything in storage stays there until you turn this back on.",
   "settings.open_url.body": "This will open the following page in your web browser:",
   "settings.open_url.open": "Open",
   "settings.open_url.title": "Open Web Page?",

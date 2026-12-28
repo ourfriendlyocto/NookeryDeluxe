@@ -13,6 +13,10 @@
 #include "m_needlework_ovl.h"
 #include "sys_matrix.h"
 #include "m_rcp.h"
+#ifdef TARGET_PC
+#include "pc_storage.h"
+#include "pc_storage_ovl.h"
+#endif
 #ifdef MOUSE_INPUT
 #include "gfxalloc.h"
 #include "m_design_ovl.h"
@@ -109,6 +113,9 @@ static void mHD_hand_pos_get(Submenu* submenu, f32* pos, int table_type, int tab
     } else if (((item != EMPTY_NO && !(item >= RSV_CLOTH && item <= RSV_CLOTH7) &&
                  !(item >= ITM_MY_ORG_UMBRELLA0 && item <= ITM_MY_ORG_UMBRELLA7)) ||
                 mMl_check_not_used_mail(&hand_ovl->info.mail) == FALSE) &&
+#ifdef TARGET_PC
+               table_type != mTG_TABLE_STORAGE_WC &&
+#endif
                table_type != mTG_TABLE_CPMAIL_WC && table_type != mTG_TABLE_CPORIGINAL_WC) {
         pos[0] += -5.0f;
         pos[1] += 12.0f;
@@ -650,6 +657,19 @@ static void mHD_open_end_proc_item_type17(Submenu* submenu, int idx, int table) 
     }
 }
 
+#ifdef TARGET_PC
+static void mHD_open_end_proc_item_storage(Submenu* submenu, int idx, int table) {
+    mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
+    mTG_tag_c* tag = &submenu->overlay->tag_ovl->tags[0];
+    int page = hand_ovl->info.ret_flag ? hand_ovl->info.catch_pg : mST_page();
+    mActor_name_t item = pc_storage_get(page, idx);
+
+    mHD_drop_item(submenu, tag, &item, NULL);
+    pc_storage_set(page, idx, item);
+    submenu->overlay->tag_ovl->init_tag_data_item_win_proc(submenu); /* the slot was still old above */
+}
+#endif
+
 typedef void (*mHD_OPEN_END_PROC)(Submenu*, int, int);
 
 static void mHD_open_end_proc_item(Submenu* submenu) {
@@ -681,6 +701,11 @@ static void mHD_open_end_proc_item(Submenu* submenu) {
         &mHD_open_end_proc_item_type17, /* mTG_TABLE_GBA_NW */
         &mHD_open_end_proc_item_type17, /* mTG_TABLE_CARD */
         &mHD_open_end_proc_item_type17, /* mTG_TABLE_CARD_NW */
+#ifdef TARGET_PC
+        &mHD_open_end_proc_item_storage, /* mTG_TABLE_STORAGE */
+        (mHD_OPEN_END_PROC)&none_proc1,  /* mTG_TABLE_STORAGE_WC */
+        (mHD_OPEN_END_PROC)&none_proc1,  /* mTG_TABLE_STORAGE_TI */
+#endif
     };
 
     mSM_MenuInfo_c* menu_info;
@@ -760,6 +785,9 @@ static void mHD_open_move(Submenu* submenu) {
         switch (tag->table) {
             case mTG_TABLE_CPMAIL_WC:
             case mTG_TABLE_CPORIGINAL_WC:
+#ifdef TARGET_PC
+            case mTG_TABLE_STORAGE_WC:
+#endif
                 hand_ovl->info.next_act = mHD_ACTION_SASU;
                 hand_ovl->info.move_flag = mHD_MOVE_NORMAL;
                 break;
@@ -771,6 +799,9 @@ static void mHD_open_move(Submenu* submenu) {
         switch (tag->table) {
             case mTG_TABLE_CPMAIL_WC:
             case mTG_TABLE_CPORIGINAL_WC:
+#ifdef TARGET_PC
+            case mTG_TABLE_STORAGE_WC:
+#endif
                 mHD_open_end_proc(submenu);
                 break;
             default:

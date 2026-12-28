@@ -14,6 +14,10 @@
 #include "padmgr.h"
 #include "m_play.h"
 #include "m_font.h"
+#ifdef TARGET_PC
+#include "pc_storage.h"
+#include "pc_storage_ovl.h"
+#endif
 
 enum {
     mIV_ITEM_KIND_AXE,
@@ -1378,7 +1382,11 @@ static void mIV_move_Obey(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
         if (next_menu_info->next_proc_status == mSM_OVL_PROC_END) {
             int move_dir;
 
+#ifdef TARGET_PC
+            if (menu_info->data0 == mSM_IV_OPEN_CPMAIL || menu_info->data0 == mSM_IV_OPEN_STORAGE) {
+#else
             if (menu_info->data0 == mSM_IV_OPEN_CPMAIL) {
+#endif
                 move_dir = mSM_MOVE_OUT_LEFT;
                 sAdo_SysTrgStart(NA_SE_31);
             } else {
@@ -1647,6 +1655,12 @@ static void mIV_set_item(Submenu* submenu, mSM_MenuInfo_c* menu_info, GRAPH* gra
 
     CLOSE_POLY_OPA_DISP(graph);
 
+#ifdef TARGET_PC
+    if (menu_info->data0 == mSM_IV_OPEN_STORAGE) {
+        pos_x -= mST_POCKETS_OFS_X; /* already part of the slot positions */
+    }
+#endif
+
     no_wc_flag = inv_ovl->wc_flag;
     for (i = 0; i < mPr_POCKETS_SLOT_COUNT; i++, item++, scale_type++) {
         if (*item != EMPTY_NO) {
@@ -1746,6 +1760,12 @@ static void mIV_set_mail(Submenu* submenu, mSM_MenuInfo_c* menu_info, GRAPH* gra
     if (menu_info->data0 == mSM_IV_OPEN_CPMAIL) {
         pos_x -= -155.0f;
     }
+
+#ifdef TARGET_PC
+    if (menu_info->data0 == mSM_IV_OPEN_STORAGE) {
+        return; /* behind the storage window */
+    }
+#endif
 
     menu_flag = TRUE;
     if (menu_info->next_menu_type == mSM_OVL_NEEDLEWORK) {
@@ -1893,6 +1913,10 @@ static void mIV_set_collect_dl(Submenu* submenu, mSM_MenuInfo_c* menu_info, GAME
 
     if (menu_info->data0 == mSM_IV_OPEN_CPMAIL) {
         pos_x = menu_info->position[0] + -155.0f;
+#ifdef TARGET_PC
+    } else if (menu_info->data0 == mSM_IV_OPEN_STORAGE) {
+        pos_x = menu_info->position[0] + mST_POCKETS_OFS_X;
+#endif
     } else {
         pos_x = menu_info->position[0];
     }
@@ -1932,6 +1956,10 @@ static void mIV_set_normal_dl(Submenu* submenu, mSM_MenuInfo_c* menu_info, GAME*
 
     if (menu_info->data0 == mSM_IV_OPEN_CPMAIL) {
         pos_x = menu_info->position[0] + -155.0f;
+#ifdef TARGET_PC
+    } else if (menu_info->data0 == mSM_IV_OPEN_STORAGE) {
+        pos_x = menu_info->position[0] + mST_POCKETS_OFS_X;
+#endif
     } else {
         pos_x = menu_info->position[0];
     }
@@ -2064,6 +2092,21 @@ static void mIV_inventory_ovl_init(Submenu* submenu, mSM_MenuInfo_c* menu_info, 
             break;
         }
 
+#ifdef TARGET_PC
+        case mSM_IV_OPEN_STORAGE: {
+            inv_ovl->selectable_item_bitfield = 0;
+            inv_ovl->selectable_mail_bitfield = 0;
+            for (i = 0; i < mPr_POCKETS_SLOT_COUNT; i++) {
+                if (pc_storage_can_store(Now_Private->inventory.pockets[i], NowPrivate_GetItemCond(i))) {
+                    inv_ovl->selectable_item_bitfield |= 1 << i;
+                }
+            }
+
+            menu_info->move_drt = mSM_MOVE_IN_LEFT;
+            break;
+        }
+
+#endif
         default: {
             inv_ovl->selectable_item_bitfield = mSM_check_open_inventory_itemlist(menu_info->data0, menu_info->data1);
 
@@ -2080,6 +2123,10 @@ static void mIV_inventory_ovl_init(Submenu* submenu, mSM_MenuInfo_c* menu_info, 
 
     if (menu_info->data0 == mSM_IV_OPEN_CPMAIL) {
         mSM_open_submenu(submenu, mSM_OVL_CPMAIL, 0, 0);
+#ifdef TARGET_PC
+    } else if (menu_info->data0 == mSM_IV_OPEN_STORAGE) {
+        mSM_open_submenu(submenu, mSM_OVL_STORAGE, 0, 0);
+#endif
     } else if (menu_info->data0 == mSM_IV_OPEN_MAILBOX) {
         mSM_open_submenu(submenu, mSM_OVL_MAILBOX, 0, 0);
     } else if (menu_info->data0 == mSM_IV_OPEN_HANIWA_ENTRUST) {

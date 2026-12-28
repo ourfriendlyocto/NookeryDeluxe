@@ -362,6 +362,7 @@ static pc_save_result pc_save_read_gci(const char* path) {
     memcpy(l_aram_block_p_table[mCD_ARAM_DATA_ORIGINAL], image.original, sizeof(*image.original));
     memcpy(l_aram_block_p_table[mCD_ARAM_DATA_DIARY], image.diary, sizeof(*image.diary));
     Common_Set(copy_protect, Save_Get(copy_protect));
+    memcpy((u8*)&common_data.save + sizeof(Save_t), (const u8*)image.save + sizeof(Save_t), sizeof(Save) - sizeof(Save_t));
     pc_gci_free(&image);
     return PC_SAVE_LOADED;
 }
@@ -370,7 +371,7 @@ static int pc_save_read_gci_to_keep(const char* path) {
     pc_gci_image image;
     l_keepSave_set = FALSE;
     if (pc_save_read_image(path, &image) != PC_SAVE_LOADED) return FALSE;
-    memcpy(&l_keepSave.save, image.save, sizeof(Save_t));
+    memcpy(&l_keepSave, image.save, sizeof(Save));
     memcpy(&l_keepMail, image.mail, sizeof(l_keepMail));
     memcpy(&l_keepOriginal, image.original, sizeof(l_keepOriginal));
     memcpy(&l_keepDiary, image.diary, sizeof(l_keepDiary));

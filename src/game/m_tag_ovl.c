@@ -33,6 +33,10 @@
 #include "sys_matrix.h"
 #include "m_roll_lib.h"
 #include "m_house.h"
+#ifdef TARGET_PC
+#include "pc_storage.h"
+#include "pc_storage_ovl.h"
+#endif
 
 static void mTG_mark_main_CLR(Submenu* submenu, const mSM_MenuInfo_c* menu_info);
 
@@ -156,6 +160,11 @@ static mTG_tag_data_table_c mTG_table_data[] = {
     { 2, 4, mTG_gba_nw_col_pos, mTG_gba_nw_line_pos },                     /* mTG_TABLE_GBA_NW */
     { 1, 1, mTG_card_col_pos, mTG_card_line_pos },                         /* mTG_TABLE_CARD */
     { 2, 4, mTG_gba_nw_col_pos, mTG_gba_nw_line_pos },                     /* mTG_TABLE_CARD_NW */
+#ifdef TARGET_PC
+    { 4, 5, mTG_cpmail_col_pos, mTG_mail_line_pos },                       /* mTG_TABLE_STORAGE */
+    { 1, 8, mTG_cpmail_wc_col_pos, mTG_cpmail_wc_line_pos },               /* mTG_TABLE_STORAGE_WC */
+    { 1, 1, mTG_cpmail_ti_col_pos, mTG_cpmail_ti_line_pos },               /* mTG_TABLE_STORAGE_TI */
+#endif
 };
 
 static u8 str_omikuji[7] = "fortune";
@@ -229,6 +238,10 @@ static void mTG_nw_st_umbrella_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_nw_st_wear_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_change_original_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_drop_proc(Submenu*, mSM_MenuInfo_c*);
+#ifdef TARGET_PC
+static void mTG_storage_put_proc(Submenu*, mSM_MenuInfo_c*);
+static void mTG_storage_take_proc(Submenu*, mSM_MenuInfo_c*);
+#endif
 
 static mTG_tag_word_c mTG_tag_word_akeru = {
     "Open            ",
@@ -341,6 +354,18 @@ static mTG_tag_word_c mTG_tag_word_miserudake = {
     "Display         ",
     &mTG_show_proc,
 };
+
+#ifdef TARGET_PC
+static mTG_tag_word_c mTG_tag_word_storage_put = {
+    "Store           ",
+    &mTG_storage_put_proc,
+};
+
+static mTG_tag_word_c mTG_tag_word_storage_take = {
+    "Take out        ",
+    &mTG_storage_take_proc,
+};
+#endif
 
 static mTG_tag_word_c mTG_tag_word_yameru = {
     "Quit            ",
@@ -908,6 +933,20 @@ static mTG_tag_word_c* mTG_haniwa_get_item[] = {
     &mTG_tag_word_yameru,
 };
 
+#ifdef TARGET_PC
+static mTG_tag_word_c* mTG_storage_put[] = {
+    &mTG_tag_word_storage_put,
+    &mTG_tag_word_tukamu,
+    &mTG_tag_word_yameru,
+};
+
+static mTG_tag_word_c* mTG_storage_take[] = {
+    &mTG_tag_word_storage_take,
+    &mTG_tag_word_tukamu,
+    &mTG_tag_word_yameru,
+};
+#endif
+
 static mTG_tag_word_c* mTG_haniwa_price[] = {
     &mTG_tag_word_okane,
     &mTG_tag_word_beru,
@@ -1137,6 +1176,10 @@ static mTG_tag_data_c mTG_label_table[] = {
     { mTG_haniwa_put_item, ARRAY_COUNT(mTG_haniwa_put_item) },               /* mTG_TYPE_HANIWA_PUT_ITEM */
     { mTG_haniwa_price, ARRAY_COUNT(mTG_haniwa_price) },                     /* mTG_TYPE_HANIWA_PRICE */
     { mTG_haniwa_get_item, ARRAY_COUNT(mTG_haniwa_get_item) },               /* mTG_TYPE_HANIWA_GET_ITEM */
+#ifdef TARGET_PC
+    { mTG_storage_put, ARRAY_COUNT(mTG_storage_put) },                       /* mTG_TYPE_STORAGE_PUT */
+    { mTG_storage_take, ARRAY_COUNT(mTG_storage_take) },                     /* mTG_TYPE_STORAGE_TAKE */
+#endif
     { mTG_order_item, ARRAY_COUNT(mTG_order_item) },                         /* mTG_TYPE_ORDER_ITEM */
     { mTG_cp_delete, ARRAY_COUNT(mTG_cp_delete) },                           /* mTG_TYPE_CP_DELETE */
     { mTG_cp_delete2, ARRAY_COUNT(mTG_cp_delete2) },                         /* mTG_TYPE_CP_DELETE2 */
@@ -1208,6 +1251,11 @@ static f32 mTG_set_hand_pos_offset(Submenu* submenu, int table) {
         if (submenu->overlay->menu_info[mSM_OVL_INVENTORY].data0 == mSM_IV_OPEN_CPMAIL && table == mTG_TABLE_MAIL) {
             res = -155.0f;
         }
+#ifdef TARGET_PC
+        if (submenu->overlay->menu_info[mSM_OVL_INVENTORY].data0 == mSM_IV_OPEN_STORAGE) {
+            res = table == mTG_TABLE_ITEM ? mST_POCKETS_OFS_X : mST_WINDOW_OFS_X;
+        }
+#endif
     }
 
     return res;
@@ -2057,6 +2105,9 @@ static void mTG_init_tag_data_set_base_pos(mTG_tag_c* tag) {
             tag->base_pos[0] += -8.75f;
             break;
         case mTG_TABLE_CPMAIL_WC:
+#ifdef TARGET_PC
+        case mTG_TABLE_STORAGE_WC:
+#endif
             tag->base_pos[0] += -8.75f;
             break;
     }
@@ -2081,6 +2132,11 @@ static void mTG_init_tag_data_set_itemNo(mActor_name_t* itemNo, Mail_c** mail_pp
             *itemNo = inv_ovl->set_collect_itemNo_proc(idx, inv_ovl->page_order[0]);
             break;
         }
+#ifdef TARGET_PC
+        case mTG_TABLE_STORAGE:
+            *itemNo = pc_storage_get(mST_page(), idx);
+            break;
+#endif
         case mTG_TABLE_MAIL:
         case mTG_TABLE_MBOX:
         case mTG_TABLE_CPMAIL:
@@ -2127,6 +2183,26 @@ static void mTG_init_tag_data_cpmail_wc_win(Submenu* submenu, int folder_idx) {
         mTG_set_item_name_wait_time(submenu->overlay->tag_ovl, tag);
     }
 }
+
+#ifdef TARGET_PC
+static void mTG_init_tag_data_storage_wc_win(Submenu* submenu, int page) {
+    mTG_tag_c* tag = &submenu->overlay->tag_ovl->tags[0];
+    int len;
+
+    mem_copy(tag->str0, pc_storage_page_name(page), PC_STORAGE_NAME_LEN);
+    len = mMl_strlen(tag->str0, PC_STORAGE_NAME_LEN, CHAR_SPACE);
+    tag->str2_type = mTG_QSTR_TYPE_NONE;
+
+    if (len <= 0 || mST_page() == page) {
+        tag->arrow_dir = 0;
+    } else {
+        mTG_set_tag_win_scale_p(tag, mTG_WIN_TYPE_ITEM, mFont_GetStringWidth(tag->str0, len, TRUE) * 0.875f, 0.0f);
+        tag->body_ofs[0] *= -1.0f;
+        tag->arrow_dir = 2;
+        mTG_set_item_name_wait_time(submenu->overlay->tag_ovl, tag);
+    }
+}
+#endif
 
 static void mTG_init_tag_data_cporiginal_wc_win(Submenu* submenu) {
     mCO_Ovl_c* cporiginal_ovl = submenu->overlay->cporiginal_ovl;
@@ -2237,6 +2313,10 @@ static void mTG_init_tag_data_item_win(Submenu* submenu) {
             mTG_init_tag_data_catalog_win(submenu, idx);
         } else if (tag->table == mTG_TABLE_CPMAIL_WC) {
             mTG_init_tag_data_cpmail_wc_win(submenu, idx);
+#ifdef TARGET_PC
+        } else if (tag->table == mTG_TABLE_STORAGE_WC) {
+            mTG_init_tag_data_storage_wc_win(submenu, idx);
+#endif
         } else if (tag->table == mTG_TABLE_CPORIGINAL_WC) {
             mTG_init_tag_data_cporiginal_wc_win(submenu);
         } else if (tag->table == mTG_TABLE_CPORIGINAL_NW || tag->table == mTG_TABLE_NEEDLEWORK ||
@@ -3027,6 +3107,11 @@ static void mTG_catch_item_from_table(Submenu* submenu, Mail_c* mail, mActor_nam
 
             if (table == mTG_TABLE_ITEM) {
                 mPr_SetPossessionItem(Now_Private, table_idx, EMPTY_NO, mPr_ITEM_COND_NORMAL);
+#ifdef TARGET_PC
+            } else if (table == mTG_TABLE_STORAGE) {
+                hand_ovl->info.catch_pg = mST_page();
+                pc_storage_set(mST_page(), table_idx, EMPTY_NO);
+#endif
             } else {
                 *item = EMPTY_NO;
             }
@@ -4288,6 +4373,13 @@ static void mTG_catch(Submenu* submenu, mSM_MenuInfo_c* menu_info, int grab_mail
         }
     } else {
         switch (cur_tag->table) {
+#ifdef TARGET_PC
+            case mTG_TABLE_STORAGE:
+                idx = mTG_get_table_idx(tag);
+                item = pc_storage_get(mST_page(), idx);
+                item_p = &item;
+                break;
+#endif
             case mTG_TABLE_HANIWA:
                 idx = tag->tag_col;
                 item_p = &Save_Get(homes[menu_info->data1]).haniwa.items[idx].item;
@@ -6396,6 +6488,64 @@ static int mTG_move_cursol_between_table_cpmail(Submenu* submenu, mTG_tag_c* tag
     return FALSE;
 }
 
+#ifdef TARGET_PC
+static int mTG_move_cursol_between_table_storage(Submenu* submenu, mTG_tag_c* tag, u32 trigger) {
+    static const u8 tab_to_row[PC_STORAGE_PAGE_NUM] = { 0, 0, 1, 1, 2, 2, 3, 4 };
+    static const u8 row_to_tab[] = { 1, 3, 4, 6, 7 };
+    mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
+    int empty_hand = mTG_check_hand_condition(submenu);
+
+    if ((trigger & BUTTON_CLEFT) != 0) {
+        if (tag->table == mTG_TABLE_STORAGE || tag->table == mTG_TABLE_STORAGE_TI) {
+            /* The pockets line up with the lower three rows. */
+            tag->tag_row = tag->table == mTG_TABLE_STORAGE && tag->tag_row > 2 ? tag->tag_row - 2 : 0;
+            tag->tag_col = 4;
+            tag->table = mTG_TABLE_ITEM;
+            return TRUE;
+        } else if (tag->table == mTG_TABLE_STORAGE_WC) {
+            tag->table = mTG_TABLE_STORAGE;
+            tag->tag_row = tab_to_row[tag->tag_row];
+            tag->tag_col = 3;
+            if (!empty_hand) {
+                hand_ovl->info.next_act = mHD_ACTION_CLOSE2;
+            }
+            return TRUE;
+        }
+    } else if ((trigger & BUTTON_CRIGHT) != 0) {
+        if (tag->table == mTG_TABLE_ITEM) {
+            tag->table = mTG_TABLE_STORAGE;
+            tag->tag_row += 2;
+            tag->tag_col = 0;
+            return TRUE;
+        } else if (tag->table == mTG_TABLE_STORAGE_TI || tag->table == mTG_TABLE_STORAGE) {
+            tag->tag_row = tag->table == mTG_TABLE_STORAGE ? row_to_tab[tag->tag_row] : 0;
+            tag->tag_col = 0;
+            tag->table = mTG_TABLE_STORAGE_WC;
+            if (!empty_hand) {
+                hand_ovl->info.next_act = mHD_ACTION_OPEN;
+            }
+            return TRUE;
+        }
+    } else if ((trigger & BUTTON_CDOWN) != 0) {
+        if (tag->table == mTG_TABLE_STORAGE_TI) {
+            tag->table = mTG_TABLE_STORAGE;
+            tag->tag_row = 0;
+            tag->tag_col = 0;
+            return TRUE;
+        }
+    } else if ((trigger & BUTTON_CUP) != 0) {
+        if (empty_hand && tag->table != mTG_TABLE_STORAGE_TI) {
+            tag->table = mTG_TABLE_STORAGE_TI;
+            tag->tag_row = 0;
+            tag->tag_col = 0;
+            return TRUE;
+        }
+    }
+
+    return FALSE;
+}
+#endif
+
 static int mTG_move_cursol_between_table_music(Submenu* submenu, mTG_tag_c* tag, u32 trigger) {
     return FALSE;
 }
@@ -6655,6 +6805,10 @@ static int mTG_move_cursol_base(Submenu* submenu, mTG_tag_c* tag, mSM_MenuInfo_c
             /* Process movement between tables */
             if (menu_info->menu_type == mSM_OVL_CPMAIL) {
                 res = mTG_move_cursol_between_table_cpmail(submenu, tag, trigger);
+#ifdef TARGET_PC
+            } else if (menu_info->menu_type == mSM_OVL_STORAGE) {
+                res = mTG_move_cursol_between_table_storage(submenu, tag, trigger);
+#endif
             } else if (menu_info->menu_type == mSM_OVL_HANIWA) {
                 res = mTG_move_cursol_between_table_haniwa(tag, trigger);
             } else if (menu_info->menu_type == mSM_OVL_MAILBOX) {
@@ -6907,6 +7061,10 @@ static int mTG_select_tag_decide_item(Submenu* submenu, mSM_MenuInfo_c* menu_inf
                 default:
                     break;
             }
+#ifdef TARGET_PC
+        } else if (menu_info->menu_type == mSM_OVL_STORAGE) {
+            ret_tag_type = mTG_TYPE_STORAGE_PUT;
+#endif
         } else {
             ret_tag_type = mTG_TYPE_CATCH_ITEM;
         }
@@ -7125,6 +7283,67 @@ static int mTG_select_tag_decide_cpmail_title(Submenu* submenu, mSM_MenuInfo_c* 
 
     return mTG_TYPE_NONE;
 }
+
+#ifdef TARGET_PC
+static int mTG_select_tag_decide_storage(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
+    return pc_storage_get(mST_page(), mTG_get_table_idx(tag)) != EMPTY_NO ? mTG_TYPE_STORAGE_TAKE : mTG_TYPE_NONE;
+}
+
+static int mTG_select_tag_decide_storage_wchange(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
+    if (mST_change_page(tag->tag_row)) {
+        submenu->overlay->hand_ovl->nop_hand_func(submenu);
+        sAdo_SysTrgStart(NA_SE_41C);
+    }
+
+    return mTG_TYPE_NONE;
+}
+
+static int mTG_select_tag_decide_storage_title(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
+    mSM_open_submenu_new2(submenu, mSM_OVL_EDITOR, mED_TYPE_CP_TITLE, PC_STORAGE_NAME_LEN,
+                          pc_storage_page_name(mST_page()), mCM_FOLDER_NAME_MAX_WIDTH);
+    menu_info->proc_status = mSM_OVL_PROC_WAIT;
+    submenu->overlay->hand_ovl->nop_hand_func(submenu);
+
+    return mTG_TYPE_NONE;
+}
+
+/* Straight from the pockets into storage: the open page first, then any other. */
+static void mTG_store_item(Submenu* submenu, int idx) {
+    mActor_name_t item = Now_Private->inventory.pockets[idx];
+
+    if (item != EMPTY_NO && pc_storage_can_store(item, mPr_GET_ITEM_COND(Now_Private->inventory.item_conditions, idx)) &&
+        pc_storage_put(item, mST_page())) {
+        mPr_SetItemCollectBit(item);
+        mPr_SetPossessionItem(Now_Private, idx, EMPTY_NO, mPr_ITEM_COND_NORMAL);
+        sAdo_SysTrgStart(NA_SE_60);
+    } else {
+        sAdo_SysTrgStart(MONO(NA_SE_A));
+    }
+}
+
+static void mTG_take_out_item(Submenu* submenu, int idx) {
+    mActor_name_t item = pc_storage_get(mST_page(), idx);
+    int pocket = mPr_GetPossessionItemIdx(Now_Private, EMPTY_NO);
+
+    if (item != EMPTY_NO && pocket != -1) {
+        pc_storage_set(mST_page(), idx, EMPTY_NO);
+        mPr_SetPossessionItem(Now_Private, pocket, item, mPr_ITEM_COND_NORMAL);
+        sAdo_SysTrgStart(NA_SE_60);
+    } else {
+        sAdo_SysTrgStart(MONO(NA_SE_A));
+    }
+}
+
+static void mTG_storage_put_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
+    mTG_store_item(submenu, mTG_get_table_idx(&submenu->overlay->tag_ovl->tags[0]));
+    mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
+}
+
+static void mTG_storage_take_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
+    mTG_take_out_item(submenu, mTG_get_table_idx(&submenu->overlay->tag_ovl->tags[0]));
+    mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
+}
+#endif
 
 static int mTG_select_tag_decide_catalog(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag) {
     mCL_Ovl_c* catalog_ovl = submenu->overlay->catalog_ovl;
@@ -7487,6 +7706,13 @@ static void mTG_hand_return_item(Submenu* submenu, mTG_tag_c* tag) {
         case mTG_TABLE_HANIWA:
             hand_ovl->info.ret_flag = TRUE;
             break;
+#ifdef TARGET_PC
+        case mTG_TABLE_STORAGE:
+            if (pc_storage_get(hand_ovl->info.catch_pg, hand_ovl->info.hold_idx) == EMPTY_NO) {
+                hand_ovl->info.ret_flag = TRUE;
+            }
+            break;
+#endif
     }
 
     if (hand_ovl->info.ret_flag == FALSE && item != EMPTY_NO) {
@@ -7502,6 +7728,21 @@ static void mTG_hand_return_item(Submenu* submenu, mTG_tag_c* tag) {
             }
         }
     }
+
+#ifdef TARGET_PC
+    /* The hand's old slot was reused and the pockets are full, so there is room in storage. */
+    if (hand_ovl->info.ret_flag == FALSE && item != EMPTY_NO && submenu->menu_type == mSM_OVL_STORAGE) {
+        int page;
+        int idx;
+
+        if (pc_storage_find_empty(mST_page(), &page, &idx)) {
+            hand_ovl->info.hold_idx = idx;
+            hand_ovl->info.hold_tbl = mTG_TABLE_STORAGE;
+            hand_ovl->info.catch_pg = page;
+            hand_ovl->info.ret_flag = TRUE;
+        }
+    }
+#endif
 
     if (hand_ovl->info.ret_flag == TRUE) {
         mTG_hand_drop_item(submenu, tag);
@@ -7540,6 +7781,24 @@ static void mTG_mark_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c
     mTG_Ovl_c* tag_ovl = submenu->overlay->tag_ovl;
     int chk_result;
     int chk_rvs_result;
+
+#ifdef TARGET_PC
+    /* Nothing to mark here, so X moves the item across. */
+    if (menu_info->menu_type == mSM_OVL_STORAGE) {
+        int idx = mTG_get_table_idx(tag);
+
+        if (mTG_check_hand_condition(submenu) && tag->table == mTG_TABLE_ITEM) {
+            mTG_store_item(submenu, idx);
+            mTG_init_tag_data_item_win(submenu);
+        } else if (mTG_check_hand_condition(submenu) && tag->table == mTG_TABLE_STORAGE) {
+            mTG_take_out_item(submenu, idx);
+            mTG_init_tag_data_item_win(submenu);
+        } else {
+            sAdo_SysTrgStart(MONO(NA_SE_A));
+        }
+        return;
+    }
+#endif
 
     if (mTG_check_hand_condition(submenu) && mTG_check_move_proc(submenu, tag) &&
         mTG_mark_main(submenu, menu_info, mTG_MARK_CHK, &chk_result)) {
@@ -7594,6 +7853,9 @@ static void mTG_move_cancel(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag
         switch (menu_info->menu_type) {
             case mSM_OVL_INVENTORY:
             case mSM_OVL_CATALOG:
+#ifdef TARGET_PC
+            case mSM_OVL_STORAGE:
+#endif
                 move_dir = mSM_MOVE_OUT_RIGHT;
                 break;
             case mSM_OVL_NEEDLEWORK:
@@ -7654,6 +7916,11 @@ static void mTG_move_decide(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag
         &mTG_select_tag_decide_gba_nw,
         &mTG_select_tag_decide_cporiginal_nw,
         &mTG_select_tag_decide_gba_nw,
+#ifdef TARGET_PC
+        &mTG_select_tag_decide_storage,
+        &mTG_select_tag_decide_storage_wchange,
+        &mTG_select_tag_decide_storage_title,
+#endif
     };
 
     if (!mTG_check_move_proc(submenu, tag)) {
@@ -7662,6 +7929,9 @@ static void mTG_move_decide(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag
     }
 
     if (mTG_check_hand_condition(submenu) == TRUE || tag->table == mTG_TABLE_CPMAIL_WC ||
+#ifdef TARGET_PC
+        tag->table == mTG_TABLE_STORAGE_WC ||
+#endif
         tag->table == mTG_TABLE_CPORIGINAL_WC || tag->table == mTG_TABLE_CARD_NW || tag->table == mTG_TABLE_GBA_NW) {
         int tag_type = (*decide_proc[tag->table])(submenu, menu_info, tag);
 
@@ -7705,6 +7975,9 @@ static void mTG_move_catch(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_
         (menu_info->menu_type == mSM_OVL_HANIWA && (menu_info->data0 == 0)) ||
         (menu_info->menu_type == mSM_OVL_CPMAIL && (tag->table != mTG_TABLE_CPMAIL_WC)) ||
         (menu_info->menu_type == mSM_OVL_MAILBOX) ||
+#ifdef TARGET_PC
+        (menu_info->menu_type == mSM_OVL_STORAGE && (tag->table == mTG_TABLE_ITEM || tag->table == mTG_TABLE_STORAGE)) ||
+#endif
         (menu_info->menu_type == mSM_OVL_NEEDLEWORK && (menu_info->data0 != mNW_OPEN_DESIGN)) ||
         (menu_info->menu_type == mSM_OVL_CPORIGINAL && (tag->table == mTG_TABLE_CPORIGINAL_NW || tag->table == mTG_TABLE_CPORIGINAL)) ||
         (menu_info->menu_type == mSM_OVL_GBA && (tag->table == mTG_TABLE_GBA || tag->table == mTG_TABLE_CARD))
@@ -7749,6 +8022,13 @@ static void mTG_move_change(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag
         tag->tag_row = (submenu->overlay->cpmail_ovl->page_order[0] + 1) % mCD_KEEP_MAIL_PAGE_COUNT;
         mTG_select_tag_decide_cpmail_wchange(submenu, menu_info, tag);
         tag->tag_row = row;
+#ifdef TARGET_PC
+    } else if (menu_info->menu_type == mSM_OVL_STORAGE) {
+        row = tag->tag_row;
+        tag->tag_row = (mST_page() + 1) % PC_STORAGE_PAGE_NUM;
+        mTG_select_tag_decide_storage_wchange(submenu, menu_info, tag);
+        tag->tag_row = row;
+#endif
     } else if (menu_info->menu_type == mSM_OVL_CPORIGINAL) {
         row = tag->tag_row;
         tag->tag_row = (mCO_top_folder(submenu) + 1) % mCO_PAGE_NUM;
@@ -8201,6 +8481,9 @@ static mTG_table_mouse_data_c mTG_table_mouse_data[] = {
     { NULL, NULL, NULL, NULL }, // mTG_TABLE_GBA_NW (stub)
     { NULL, NULL, NULL, NULL }, // mTG_TABLE_CARD (stub)
     { NULL, NULL, NULL, NULL }, // mTG_TABLE_CARD_NW (stub)
+    { NULL, NULL, NULL, NULL }, // mTG_TABLE_STORAGE (default)
+    { NULL, NULL, NULL, NULL }, // mTG_TABLE_STORAGE_WC (default)
+    { NULL, NULL, mTG_cpmail_ti_col_hitbox, NULL }, // mTG_TABLE_STORAGE_TI
 };
 
 static void mTG_get_mouse_slot_pos(Submenu* submenu, f32* pos, int table, int idx, mTG_table_mouse_data_c* mouse_data,
@@ -8247,7 +8530,8 @@ static void mTG_mouse_move_func(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     mTG_Ovl_c* tag_ovl = submenu->overlay->tag_ovl;
     mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
     mTG_tag_c* tag = &tag_ovl->tags[tag_ovl->sel_tag_idx];
-    int normal_inventory = menu_info->menu_type == mSM_OVL_INVENTORY && menu_info->data0 == mSM_IV_OPEN_NORMAL;
+    int normal_inventory = (menu_info->menu_type == mSM_OVL_INVENTORY && menu_info->data0 == mSM_IV_OPEN_NORMAL) ||
+                           menu_info->menu_type == mSM_OVL_STORAGE;
 
     f32 logical_mouse_x, logical_mouse_y;
     logical_mouse_x = pointer->x;
@@ -8375,6 +8659,14 @@ static void mTG_mouse_move_func(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
                     tables_to_check[num_tables++] = mTG_TABLE_CPMAIL;    // Letters saved
                     tables_to_check[num_tables++] = mTG_TABLE_CPMAIL_TI; // Letter menu title
                     tables_to_check[num_tables++] = mTG_TABLE_CPMAIL_WC; // Right label (Letter color tag)
+                    break;
+                case mSM_OVL_STORAGE: // Wardrobe storage
+                    tables_to_check[num_tables++] = mTG_TABLE_ITEM;
+                    tables_to_check[num_tables++] = mTG_TABLE_STORAGE;
+                    tables_to_check[num_tables++] = mTG_TABLE_STORAGE_WC;
+                    if (mTG_check_hand_condition(submenu)) {
+                        tables_to_check[num_tables++] = mTG_TABLE_STORAGE_TI;
+                    }
                     break;
                 case mSM_OVL_NEEDLEWORK: // Pattern menu
                     tables_to_check[num_tables++] = mTG_TABLE_NEEDLEWORK;  // Pattern labels
@@ -8551,7 +8843,8 @@ static void mTG_mouse_move_func(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
         if (tag_ovl->hovered_table >= 0) {
             if (mouse_pressed & (1 << 0)) { // Left click
                 u32 old_trigger = submenu->overlay->menu_control.trigger;
-                if (normal_inventory && (tag->table == mTG_TABLE_ITEM || tag->table == mTG_TABLE_MAIL)) {
+                if (normal_inventory && (tag->table == mTG_TABLE_ITEM || tag->table == mTG_TABLE_MAIL ||
+                                         tag->table == mTG_TABLE_STORAGE)) {
                     submenu->overlay->menu_control.trigger = BUTTON_L;
                     mTG_move_catch(submenu, menu_info, tag, FALSE);
                 } else {
@@ -8574,6 +8867,9 @@ static void mTG_mouse_move_func(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
                         break;
                     case mTG_TABLE_MAIL:
                         hovered_item = !mMl_check_not_used_mail(&Now_Private->mail[tag_ovl->hovered_idx]);
+                        break;
+                    case mTG_TABLE_STORAGE:
+                        hovered_item = pc_storage_get(mST_page(), tag_ovl->hovered_idx) != EMPTY_NO;
                         break;
                     case mTG_TABLE_PLAYER:
                         hovered_item = Now_Private->equipment != EMPTY_NO;
@@ -8995,7 +9291,11 @@ static void mTG_set_win_field(GRAPH* graph, Submenu* submenu, mSM_MenuInfo_c* me
 
         if (tag->table == mTG_TABLE_CPORIGINAL_WC) {
             color_p = &wc_cporiginal_color_e[tag->tag_row];
+#ifdef TARGET_PC
+        } else if (tag->table == mTG_TABLE_CPMAIL_WC || tag->table == mTG_TABLE_STORAGE_WC) {
+#else
         } else if (tag->table == mTG_TABLE_CPMAIL_WC) {
+#endif
             color_p = &wc_cpmail_color_e[tag->tag_row];
         } else {
             color_p = &e_col_table[special_color][draw_no];
@@ -9017,7 +9317,11 @@ static void mTG_set_win_field(GRAPH* graph, Submenu* submenu, mSM_MenuInfo_c* me
         gDPSetPrimColor(POLY_OPA_DISP++, 0, 128, color_p->r, color_p->g, color_p->b, 255);
         color_p = &wc_cporiginal_color_e[tag->tag_row];
         gDPSetEnvColor(POLY_OPA_DISP++, color_p->r, color_p->g, color_p->b, 150);
+#ifdef TARGET_PC
+    } else if (tag->table == mTG_TABLE_CPMAIL_WC || tag->table == mTG_TABLE_STORAGE_WC) {
+#else
     } else if (tag->table == mTG_TABLE_CPMAIL_WC) {
+#endif
         color_p = &wc_cpmail_color_p[tag->tag_row];
         gDPSetPrimColor(POLY_OPA_DISP++, 0, 128, color_p->r, color_p->g, color_p->b, 255);
         color_p = &wc_cpmail_color_e[tag->tag_row];
@@ -9344,7 +9648,11 @@ static void mTG_set_character_item(Submenu* submenu, GAME* game, GRAPH* graph, m
             color_p = &item_name_color[1];
         } else if (tag->table == mTG_TABLE_CPORIGINAL_WC) {
             color_p = &wc_cporiginal_color_char[tag->tag_row];
+#ifdef TARGET_PC
+        } else if (tag->table == mTG_TABLE_CPMAIL_WC || tag->table == mTG_TABLE_STORAGE_WC) {
+#else
         } else if (tag->table == mTG_TABLE_CPMAIL_WC) {
+#endif
             color_p = &wc_cpmail_color_char[tag->tag_row];
         } else {
             color_p = &item_name_color[0];

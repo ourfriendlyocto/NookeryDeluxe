@@ -96,6 +96,9 @@ enum submenu_overlay {
     mSM_OVL_CALENDAR,
     mSM_OVL_PASSWORDMAKE,
     mSM_OVL_PASSWORDCHK,
+#ifdef TARGET_PC
+    mSM_OVL_STORAGE,
+#endif
 
     mSM_OVL_NUM
 };
@@ -118,6 +121,9 @@ enum {
     mSM_IV_OPEN_CPMAIL,
     mSM_IV_OPEN_CURATOR,
     mSM_IV_OPEN_PASSWORD,
+#ifdef TARGET_PC
+    mSM_IV_OPEN_STORAGE,
+#endif
 
     mSM_IV_OPEN_NUM
 };

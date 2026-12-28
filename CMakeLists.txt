@@ -290,6 +290,8 @@ set(PC_SOURCES
     ${PC_ROOT}/src/ui/touch_controls.cpp
     ${PC_ROOT}/src/ui/touch_controls_editor.cpp
     ${PC_ROOT}/src/ui/touch_layout.cpp
+    ${PC_ROOT}/src/pc_storage.c
+    ${PC_ROOT}/src/pc_storage_ovl.c
     ${PC_ROOT}/src/ui/town_select.cpp
     ${PC_ROOT}/src/ui/ui.cpp
     ${PC_ROOT}/src/pc_audio.c
