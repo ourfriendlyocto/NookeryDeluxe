@@ -12,6 +12,7 @@
 
 #include "pc_assets.h"
 #include "pc_platform.h"
+#include "pc_shortcuts.h"
 #include "acgc/game_editor.hpp"
 #include "acgc/game_pointer.hpp"
 #include "acgc/online.hpp"
@@ -62,6 +63,7 @@ void apply_frame_limit();
 } // namespace
 
 extern "C" {
+extern int g_pc_paused;
 void ac_entry();
 int boot_main(int argc, const char** argv);
 void pc_audio_shutdown();
@@ -110,6 +112,7 @@ bool ac_aurora_begin_frame() {
 
     acgc::input::update_pointer_viewport();
     const AuroraEvent* event = aurora_update();
+    pc_shortcuts_new_frame();
     update_render_size();
     while (event != nullptr && event->type != AURORA_NONE) {
         if (event->type == AURORA_EXIT) {
@@ -118,6 +121,10 @@ bool ac_aurora_begin_frame() {
             if (s_speedhack_hotkey && event->sdl.type == SDL_EVENT_KEY_DOWN && !event->sdl.key.repeat &&
                 event->sdl.key.key == SDLK_F2) {
                 pc_speedhack_toggle();
+            }
+            if (event->sdl.type == SDL_EVENT_KEY_DOWN && !event->sdl.key.repeat && !g_pc_paused &&
+                (event->sdl.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) == 0) {
+                pc_shortcuts_key_down(event->sdl.key.scancode);
             }
             acgc::ui::handle_event(event->sdl);
             acgc::ui::online_event(event->sdl);

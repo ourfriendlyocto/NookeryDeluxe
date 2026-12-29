@@ -1,4 +1,6 @@
 #include "acgc/settings.hpp"
+
+#include <SDL3/SDL_scancode.h>
 #include <aurora/pad.hpp>
 #include <aurora/gfx.h>
 #include <borealis/config_codec.hpp>
@@ -265,7 +267,12 @@ UserSettings::Input::Input(borealis::config::Registry& registry)
       touchControls(registry, "input.touchControls", !ACGC_HAS_WINDOW_CONTROLS),
       touchHaptics(registry, "input.touchHaptics", true),
       keyboardTyping(registry, "input.keyboardTyping", false),
-      touchLayout(registry, "input.touchLayout", ui::TouchLayout{})
+      touchLayout(registry, "input.touchLayout", ui::TouchLayout{}), shortcuts(registry, "input.shortcuts", true),
+      shortcutKeys{ {
+#define X(id, name, key) { registry, "input.shortcut." #name, key, { .min = 0, .max = SDL_SCANCODE_COUNT - 1 } },
+          PC_SHORTCUTS(X)
+#undef X
+      } }
 {
 }
 

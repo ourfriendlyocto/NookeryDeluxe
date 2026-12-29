@@ -17,11 +17,14 @@
 
 #include "borealis/io.hpp"
 
+#include <aurora/binding.hpp>
+
 #include <aurora/gfx.h>
 #include "extern/aurora/lib/window.hpp"
 
 #include <SDL3/SDL_dialog.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_misc.h>
 #include <SDL3/SDL_video.h>
 
@@ -29,6 +32,7 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -131,6 +135,95 @@ struct ResolutionEditorState {
     int width;
     int height;
     bool custom;
+};
+
+/* One row per keyboard shortcut. Press a row, then the new key. */
+class ShortcutRow final : public Component {
+  public:
+    ShortcutRow(Rml::Element* parent, int shortcut, Rml::String label)
+        : Component(append(parent, "binding-row")), mShortcut(shortcut), mCapture(std::make_shared<Capture>()) {
+        mButton = &add_child<ControlledSelectButton>(ControlledSelectButton::Props{
+            .key = std::move(label),
+            .getValue =
+                [this] {
+                    if (mCapturing) {
+                        return localization::get("settings.shortcuts.waiting");
+                    }
+                    const int key = settings().input.shortcutKeys[mShortcut].get();
+                    const char* name = SDL_GetKeyName(
+                        SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(key), SDL_KMOD_NONE, false));
+                    return key == SDL_SCANCODE_UNKNOWN || name == nullptr || name[0] == '\0'
+                               ? localization::get("settings.shortcuts.none")
+                               : Rml::String(name);
+                },
+        });
+        mButton->on_pressed([this] { start_capture(); });
+    }
+
+    ~ShortcutRow() override {
+        if (mCapturing) {
+            aurora::binding::cancel_capture();
+        }
+    }
+
+    bool focus() override {
+        return mButton->focus();
+    }
+
+    void update() override {
+        if (mCapture->input) {
+            const auto input = std::exchange(mCapture->input, std::nullopt).value();
+            mCapturing = false;
+            if (const auto* key = input.control.get_if<aurora::binding::PhysicalInput::Key>()) {
+                assign(key->scancode);
+            }
+        }
+        root()->SetClass("capturing", mCapturing);
+        Component::update();
+    }
+
+  private:
+    struct Capture {
+        std::optional<aurora::binding::PhysicalInput> input;
+    };
+
+    void start_capture() {
+        const std::weak_ptr<Capture> state = mCapture;
+
+        if (mCapturing) {
+            aurora::binding::cancel_capture();
+        }
+        mCapturing = true;
+        aurora::binding::capture_next([state](const aurora::binding::PhysicalInput& input) {
+            if (const auto capture = state.lock()) {
+                capture->input = input;
+            }
+        });
+    }
+
+    void assign(int scancode) {
+        auto& keys = settings().input.shortcutKeys;
+
+        if (scancode == SDL_SCANCODE_ESCAPE) {
+            return;
+        }
+        if (scancode == SDL_SCANCODE_BACKSPACE || scancode == SDL_SCANCODE_DELETE) {
+            scancode = SDL_SCANCODE_UNKNOWN;
+        }
+        /* A key can only do one thing */
+        for (auto& key : keys) {
+            if (scancode != SDL_SCANCODE_UNKNOWN && key.get() == scancode) {
+                key.set(SDL_SCANCODE_UNKNOWN);
+            }
+        }
+        keys[mShortcut].set(scancode);
+        save_settings();
+    }
+
+    int mShortcut;
+    bool mCapturing = false;
+    std::shared_ptr<Capture> mCapture;
+    ControlledSelectButton* mButton = nullptr;
 };
 
 class ResolutionDropdown final : public DropdownButton {
@@ -689,6 +782,31 @@ SettingsWindow::SettingsWindow()
         add_bool(left, right, current.enhancements.pillarboxNes, localization::get("settings.gameplay.nes_aspect"),
                  localization::get("settings.gameplay.nes_aspect_help"));
     });
+
+    if (SDL_HasKeyboard()) {
+        add_tab(localization::get("settings.tabs.shortcuts"), [this](Rml::Element* content) {
+            auto& current = settings();
+            auto& left = add_child<Pane>(content, Pane::Type::Controlled);
+            auto& right = add_child<Pane>(content, Pane::Type::Uncontrolled);
+
+            left.add_section(localization::get("settings.shortcuts.section"));
+            add_bool(left, right, current.input.shortcuts, localization::get("settings.shortcuts.enabled"),
+                     localization::get("settings.shortcuts.enabled_help"));
+            static constexpr std::array names = {
+#define X(id, name, key) std::string_view(#name),
+                PC_SHORTCUTS(X)
+#undef X
+            };
+            for (int i = 0; i < PC_SHORTCUT_NUM; ++i) {
+                const std::string key = "settings.shortcuts." + std::string(names[i]);
+                left.register_control(left.add_child<ShortcutRow>(i, localization::get(key)), right,
+                                      [key](Pane& pane) {
+                                          pane.add_text(localization::get(key + "_help"));
+                                          pane.add_text(localization::get("settings.shortcuts.change_help"));
+                                      });
+            }
+        });
+    }
 }
 
 void SettingsWindow::hide(bool close) {

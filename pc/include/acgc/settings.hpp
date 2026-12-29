@@ -1,6 +1,7 @@
 #pragma once
 
 #include "acgc/ui/touch_layout.hpp"
+#include "pc_shortcuts.h"
 
 #include <borealis/config.hpp>
 
@@ -144,6 +145,8 @@ struct UserSettings {
         borealis::config::Var<bool> touchHaptics;
         borealis::config::Var<bool> keyboardTyping;
         borealis::config::Var<ui::TouchLayout> touchLayout;
+        borealis::config::Var<bool> shortcuts;
+        std::array<borealis::config::Var<int>, PC_SHORTCUT_NUM> shortcutKeys; /* SDL scancodes, 0 for none */
 
         explicit Input(borealis::config::Registry& registry);
     } input;

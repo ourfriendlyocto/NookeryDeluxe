@@ -13,6 +13,7 @@
 #endif
 #ifdef TARGET_PC
 #include "pc_quicksave.h"
+#include "pc_shortcuts.h"
 #endif
 
 static mSM_dlftbl_c SubmenuArea_dlftbl[mSM_DLF_NUM] = { { NULL, 0, 0, 0, 0, 0, "submenu_ovl" },
@@ -236,6 +237,11 @@ static int mSM_check_open_map_new(GAME_PLAY* play) {
     if (mSM_CHECK_OPEN_MAP()) {
         open_map = TRUE;
     }
+#ifdef TARGET_PC
+    if (pc_shortcut_pressed(PC_SHORTCUT_MAP)) {
+        open_map = TRUE;
+    }
+#endif
 
     if (open_map == FALSE) {
         return FALSE;
@@ -270,7 +276,7 @@ extern void mSM_submenu_ctrl(GAME_PLAY* play) {
     }
 
 #ifdef TARGET_PC
-    if (chkButton(BUTTON_Z) && chkTrigger(BUTTON_START)) {
+    if ((chkButton(BUTTON_Z) && chkTrigger(BUTTON_START)) || pc_shortcut_take(PC_SHORTCUT_SAVE)) {
         if (Common_Get(reset_flag) == FALSE && submenu->start_refuse == FALSE && submenu->start_refuse_timer == 0 &&
             mPlib_able_submenu_type1((GAME*)play) && mEv_CheckFirstIntro() == FALSE) {
             pc_quicksave();
@@ -283,6 +289,11 @@ extern void mSM_submenu_ctrl(GAME_PLAY* play) {
     if (chkTrigger(mSM_INV_BUTTON_0) || chkTrigger(mSM_INV_BUTTON_1)) {
         open_inventory = TRUE;
     }
+#ifdef TARGET_PC
+    if (pc_shortcut_pressed(PC_SHORTCUT_POCKETS)) {
+        open_inventory = TRUE;
+    }
+#endif
 
     if (((open_inventory && Common_Get(reset_flag) == FALSE) ||
          (mSM_check_open_map_new(play) == TRUE && Common_Get(reset_flag) == FALSE)) &&
@@ -294,6 +305,10 @@ extern void mSM_submenu_ctrl(GAME_PLAY* play) {
             mSM_open_submenu(submenu, mSM_OVL_MAP, 1, 0);
         }
 
+#ifdef TARGET_PC
+        pc_shortcut_take(PC_SHORTCUT_POCKETS);
+        pc_shortcut_take(PC_SHORTCUT_MAP);
+#endif
         mSM_Reset_player_btn_type2(play);
     } else {
         PLAYER_ACTOR* player = GET_PLAYER_ACTOR(play);
@@ -431,6 +446,15 @@ static void mSM_move_End(Submenu* submenu) {
 extern void mSM_submenu_move(Submenu* submenu) {
     static SUBMENU_PROC move_proc[mSM_PROCESS_NUM] = { &mSM_move_Wait, &mSM_move_PREWait, &mSM_move_LINKWait,
                                                        &mSM_move_Play, &mSM_move_End };
+
+#ifdef TARGET_PC
+    /* The key that opened the pockets or the map closes them too, as START does. */
+    if (submenu->process_status == mSM_PROCESS_PLAY &&
+        ((submenu->menu_type == mSM_OVL_INVENTORY && pc_shortcut_take(PC_SHORTCUT_POCKETS)) ||
+         (submenu->menu_type == mSM_OVL_MAP && pc_shortcut_take(PC_SHORTCUT_MAP)))) {
+        gamePT->pads[0].on.button |= BUTTON_START;
+    }
+#endif
 
     (*move_proc[submenu->process_status])(submenu);
 }

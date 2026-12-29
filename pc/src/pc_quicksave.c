@@ -28,6 +28,10 @@ static void show(const char* message) {
     s_message_frames = MESSAGE_FRAMES;
 }
 
+void pc_quicksave_message(const char* message) {
+    show(message);
+}
+
 static int s_running;
 
 int pc_quicksave_is_running(void) {

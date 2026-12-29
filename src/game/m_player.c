@@ -30,6 +30,8 @@
 #ifdef TARGET_PC
 #include "pc_outdoor_ftr.h"
 #include "pc_extra_msg.h"
+#include "pc_quicksave.h"
+#include "pc_shortcuts.h"
 #include "m_room_type.h"
 #endif
 
@@ -1575,6 +1577,84 @@ static void Player_actor_main_Demo_get_golden_axe_wait(ACTOR*, GAME*);
         Player_actor_request_main_putin_item(game, 0x25);
     }
 
+    /* The keyboard's number keys. Pressing the key of the tool in hand puts it away. */
+    static int is_tool_kind(mActor_name_t item, int shortcut) {
+        switch (shortcut) {
+            case PC_SHORTCUT_SHOVEL:
+                return item == ITM_SHOVEL || item == ITM_GOLDEN_SHOVEL;
+            case PC_SHORTCUT_NET:
+                return item == ITM_NET || item == ITM_GOLDEN_NET;
+            case PC_SHORTCUT_ROD:
+                return item == ITM_ROD || item == ITM_GOLDEN_ROD;
+            case PC_SHORTCUT_AXE:
+                return item == ITM_AXE || item == ITM_GOLDEN_AXE || (item >= ITM_AXE_USE_1 && item <= ITM_AXE_USE_7);
+            case PC_SHORTCUT_UMBRELLA:
+                return ITEM_IS_UMBRELLA2(item);
+        }
+        return FALSE;
+    }
+
+    static int check_tool_shortcuts(GAME* game) {
+        static const struct {
+            pc_shortcut shortcut;
+            const char* none;
+        } tools[] = {
+            { PC_SHORTCUT_SHOVEL, "You don't have a shovel with you." },
+            { PC_SHORTCUT_NET, "You don't have a net with you." },
+            { PC_SHORTCUT_ROD, "You don't have a fishing rod with you." },
+            { PC_SHORTCUT_AXE, "You don't have an axe with you." },
+            { PC_SHORTCUT_UMBRELLA, "You don't have an umbrella with you." },
+        };
+        Private_c* priv = Common_Get(now_private);
+        mActor_name_t held_item = priv->equipment;
+        int best = -1;
+        int i;
+        int slot;
+
+        if (pc_shortcut_take(PC_SHORTCUT_PUT_AWAY)) {
+            TryPutawayTool(game);
+            return TRUE;
+        }
+        for (i = 0; i < ARRAY_COUNT(tools); i++) {
+            if (pc_shortcut_take(tools[i].shortcut)) {
+                break;
+            }
+        }
+        if (i == ARRAY_COUNT(tools)) {
+            return FALSE;
+        }
+        if (is_tool_kind(held_item, tools[i].shortcut)) {
+            TryPutawayTool(game);
+            return TRUE;
+        }
+
+        for (slot = 0; slot < mPr_POCKETS_SLOT_COUNT; slot++) {
+            mActor_name_t item = priv->inventory.pockets[slot];
+
+            if (mPr_GET_ITEM_COND(priv->inventory.item_conditions, slot) != mPr_ITEM_COND_NORMAL ||
+                !is_tool_kind(item, tools[i].shortcut)) {
+                continue;
+            }
+            /* A golden one is always the better choice */
+            if (best < 0 || (item >= ITM_GOLDEN_NET && item <= ITM_GOLDEN_ROD)) {
+                best = slot;
+            }
+        }
+        if (best < 0) {
+            pc_quicksave_message(tools[i].none);
+            sAdo_SysTrgStart(0x100A);
+            return TRUE;
+        }
+
+        priv->equipment = priv->inventory.pockets[best];
+        mPr_SetPossessionItem(priv, best, held_item != EMPTY_NO && !IS_CUSTOM_UMBRELLA(held_item) ? held_item : EMPTY_NO,
+                              0);
+        last_tool_slot = best;
+        last_direction = 0;
+        Player_actor_request_main_takeout_item(game, mPlayer_REQUEST_PRIORITY_37);
+        return TRUE;
+    }
+
     static void Player_actor_check_and_switch_tool(GAME* game) {
         GAME_PLAY* play = (GAME_PLAY*)game;
         PLAYER_ACTOR* player;
@@ -1600,6 +1680,10 @@ static void Player_actor_main_Demo_get_golden_axe_wait(ACTOR*, GAME*);
             return;
         }
         if (Player_actor_Check_is_demo_mode(player->requested_main_index) != 0) {
+            return;
+        }
+
+        if (check_tool_shortcuts(game)) {
             return;
         }
 

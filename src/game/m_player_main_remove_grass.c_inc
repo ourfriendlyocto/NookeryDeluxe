@@ -12,6 +12,72 @@ static int Player_actor_request_main_remove_grass(GAME* game, const xyz_t* targe
     return FALSE;
 }
 
+#ifdef TARGET_PC
+/* Closing a hole without a shovel: two kicks at the loose soil. The game has no animation for it, so the leg is moved
+ * on top of the standing one, see pcKick_pose. Counted in 60 Hz frames; negative when nobody is kicking. */
+#define PC_KICK_LENGTH 27.0f
+#define PC_KICK_COUNT 2
+#define PC_KICK_HIT 13.0f
+#define PC_KICK_END (PC_KICK_LENGTH * PC_KICK_COUNT + 6.0f)
+
+static f32 pcKick_time = -1.0f;
+
+static f32 pcKick_between(f32 t, f32 start, f32 end, f32 from, f32 to) {
+    f32 rate = (t - start) / (end - start);
+
+    if (rate <= 0.0f) {
+        return from;
+    }
+    if (rate >= 1.0f) {
+        return to;
+    }
+    rate = rate * rate * (3.0f - 2.0f * rate);
+    return from + (to - from) * rate;
+}
+
+/* Called for every joint while the player is drawn. */
+static void pcKick_pose(ACTOR* actorx, int joint_no, s_xyz* rot) {
+    f32 t = pcKick_time;
+    f32 thigh;
+    f32 knee;
+    f32 lean;
+
+    if (t < 0.0f || ((PLAYER_ACTOR*)actorx)->now_main_index != mPlayer_INDEX_REMOVE_GRASS ||
+        t >= PC_KICK_LENGTH * PC_KICK_COUNT) {
+        return;
+    }
+    while (t >= PC_KICK_LENGTH) {
+        t -= PC_KICK_LENGTH;
+    }
+
+    if (t < 8.0f) { /* back */
+        thigh = pcKick_between(t, 0.0f, 8.0f, 0.0f, -38.0f);
+        knee = pcKick_between(t, 0.0f, 8.0f, 0.0f, -70.0f);
+        lean = pcKick_between(t, 0.0f, 8.0f, 0.0f, 9.0f);
+    } else if (t < PC_KICK_HIT + 3.0f) { /* through */
+        thigh = pcKick_between(t, 8.0f, PC_KICK_HIT + 3.0f, -38.0f, 78.0f);
+        knee = pcKick_between(t, 8.0f, PC_KICK_HIT + 1.0f, -70.0f, 0.0f);
+        lean = pcKick_between(t, 8.0f, PC_KICK_HIT + 3.0f, 9.0f, -13.0f);
+    } else {
+        thigh = pcKick_between(t, PC_KICK_HIT + 4.0f, PC_KICK_LENGTH, 78.0f, 0.0f);
+        knee = 0.0f;
+        lean = pcKick_between(t, PC_KICK_HIT + 4.0f, PC_KICK_LENGTH, -13.0f, 0.0f);
+    }
+
+    switch (joint_no) {
+        case mPlayer_JOINT_RFOOT1:
+            rot->y -= DEG2SHORT_ANGLE2(thigh);
+            break;
+        case mPlayer_JOINT_RFOOT2:
+            rot->y -= DEG2SHORT_ANGLE2(knee);
+            break;
+        case mPlayer_JOINT_CHEST:
+            rot->y -= DEG2SHORT_ANGLE2(lean);
+            break;
+    }
+}
+#endif
+
 static void Player_actor_setup_main_Remove_grass(ACTOR* actorx, GAME* game) {
     PLAYER_ACTOR* player = (PLAYER_ACTOR*)actorx;
     mPlayer_request_remove_grass_c* req_remove_grass_p = &player->requested_main_index_data.remove_grass;
@@ -21,6 +87,22 @@ static void Player_actor_setup_main_Remove_grass(ACTOR* actorx, GAME* game) {
 
     main_remove_grass_p->target_pos = req_remove_grass_p->target_pos;
     main_remove_grass_p->grass_pos = req_remove_grass_p->grass_pos;
+
+#ifdef TARGET_PC
+    {
+        mActor_name_t* fg_p = mFI_GetUnitFG(main_remove_grass_p->target_pos);
+
+        pcKick_time = -1.0f;
+        if (fg_p != NULL && mFI_CheckItemNoHole(*fg_p)) {
+            pcKick_time = 0.0f;
+            Player_actor_SetupItem_Base1(actorx, mPlayer_ANIM_WAIT1, -4.0f, &anim1_idx, &part_table_idx);
+            Player_actor_InitAnimation_Base2(actorx, game, mPlayer_ANIM_WAIT1, anim1_idx, 1.0f, 1.0f, 0.5f, -4.0f,
+                                             cKF_FRAMECONTROL_REPEAT, part_table_idx);
+            Player_actor_setup_main_Base(actorx, game);
+            return;
+        }
+    }
+#endif
 
     Player_actor_SetupItem_Base1(actorx, mPlayer_ANIM_ZASSOU1, -6.0f, &anim1_idx, &part_table_idx);
     Player_actor_InitAnimation_Base2(actorx, game, mPlayer_ANIM_ZASSOU1, anim1_idx, 1.0f, 1.0f, 0.5f, -6.0f,
@@ -56,15 +138,6 @@ static void Player_actor_ChangeFGNumber_Remove_grass(ACTOR* actorx, GAME* game) 
                                                mCoBG_Wpos2Attribute(*grass_pos_p, NULL), 8);
                     Player_actor_sound_zassou_nuku(grass_pos_p);
                     Player_actor_set_viblation_Remove_grass();
-#ifdef TARGET_PC
-                } else if (mFI_CheckItemNoHole(*fg_p)) {
-                    /* Scoop the soil back in by hand */
-                    Common_Get(clip).bg_item_clip->bury_hole_effect_entry_proc(EMPTY_NO, target_pos_p, 46);
-                    eEC_CLIP->effect_make_proc(eEC_EFFECT_DIG_HOLE, *target_pos_p, 2, actorx->shape_info.rotation.y,
-                                               game, RSV_NO, mCoBG_Wpos2Attribute(*target_pos_p, NULL), 4);
-                    Player_actor_sound_scoop_umeru(actorx);
-                    Player_actor_set_viblation_Fill_scoop();
-#endif
                 }
             }
         }
@@ -96,6 +169,51 @@ static void Player_actor_request_proc_index_fromRemove_grass(ACTOR* actorx, GAME
     }
 }
 
+#ifdef TARGET_PC
+/* Moves the kicks on. TRUE when they are over. */
+static int pcKick_move(ACTOR* actorx, GAME* game) {
+    mPlayer_main_remove_grass_c* main_remove_grass_p = &((PLAYER_ACTOR*)actorx)->main_data.remove_grass;
+    xyz_t* target_pos_p = &main_remove_grass_p->target_pos;
+    f32 before = pcKick_time;
+    int i;
+
+    pcKick_time += (f32)game->graph->dt_num_60fps_frames;
+    for (i = 0; i < PC_KICK_COUNT; i++) {
+        f32 hit = PC_KICK_LENGTH * (f32)i + PC_KICK_HIT;
+        mActor_name_t* fg_p;
+
+        if (before >= hit || pcKick_time < hit) {
+            continue;
+        }
+        fg_p = mFI_GetUnitFG(*target_pos_p);
+        if (fg_p == NULL || !mFI_CheckItemNoHole(*fg_p)) {
+            continue;
+        }
+        if (i < PC_KICK_COUNT - 1) {
+            xyz_t pos = *target_pos_p;
+
+            /* Loose soil from the edge nearest to the foot */
+            pos.x -= sin_s(actorx->shape_info.rotation.y) * 14.0f;
+            pos.z -= cos_s(actorx->shape_info.rotation.y) * 14.0f;
+            eEC_CLIP->effect_make_proc(eEC_EFFECT_DIG_MUD, pos, 2, 0, game, RSV_NO,
+                                       mCoBG_Wpos2Attribute(*target_pos_p, NULL), 8);
+            Player_actor_sound_zassou_nuku(&pos);
+        } else {
+            Common_Get(clip).bg_item_clip->bury_hole_effect_entry_proc(EMPTY_NO, target_pos_p, 46);
+            eEC_CLIP->effect_make_proc(eEC_EFFECT_DIG_HOLE, *target_pos_p, 2, actorx->shape_info.rotation.y, game,
+                                       RSV_NO, mCoBG_Wpos2Attribute(*target_pos_p, NULL), 4);
+            Player_actor_sound_scoop_umeru(actorx);
+            Player_actor_set_viblation_Fill_scoop();
+        }
+    }
+    if (pcKick_time < PC_KICK_END) {
+        return FALSE;
+    }
+    pcKick_time = -1.0f;
+    return TRUE;
+}
+#endif
+
 static void Player_actor_main_Remove_grass(ACTOR* actorx, GAME* game) {
     f32 last_anim0_cur_frame;
     int end_flag;
@@ -103,6 +221,11 @@ static void Player_actor_main_Remove_grass(ACTOR* actorx, GAME* game) {
     Player_actor_Movement_Remove_grass(actorx);
     Player_actor_Reinput_force_position_angle(actorx, game);
     end_flag = Player_actor_CulcAnimation_Remove_grass(actorx, &last_anim0_cur_frame);
+#ifdef TARGET_PC
+    if (pcKick_time >= 0.0f) {
+        end_flag = pcKick_move(actorx, game);
+    } else
+#endif
     Player_actor_SearchAnimation_Remove_grass(actorx, game, last_anim0_cur_frame);
     Player_actor_recover_lean_angle(actorx);
     Player_actor_set_eye_pattern_normal(actorx);

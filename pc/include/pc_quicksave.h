@@ -13,6 +13,8 @@ int pc_quicksave_is_running(void);
  * the ones that stand near the player. */
 void pc_town_map_for_save_begin(void);
 void pc_town_map_for_save_end(void);
+/* Shows a line of text for a moment. The text is not copied. */
+void pc_quicksave_message(const char* message);
 /* Shows how it went for a moment. */
 void pc_quicksave_draw(void* game);
 

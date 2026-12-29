@@ -7515,7 +7515,7 @@ static void Player_actor_Request_main_refuse_pickup_all(GAME* game, int refuse_p
 }
 
 #ifdef TARGET_PC
-/* Pressing B in front of a hole closes it without a shovel, with the weeding animation. This needs the player to be
+/* Pressing B in front of a hole kicks it shut without a shovel. This needs the player to be
  * standing, because B is also held to run, and a shovel already does the job with A. */
 static int Player_actor_CheckAndRequest_main_fill_hole_by_hand(GAME* game) {
     ACTOR* actorx = GET_PLAYER_ACTOR_GAME_ACTOR(game);
@@ -7525,7 +7525,12 @@ static int Player_actor_CheckAndRequest_main_fill_hole_by_hand(GAME* game) {
     mActor_name_t* fg_p;
     mActor_name_t item;
 
-    if (player->now_main_index != mPlayer_INDEX_WAIT || mPlayer_ITEM_IS_SHOVEL(player->item_kind)) {
+    if (pc_shortcut_pressed(PC_SHORTCUT_FILL_HOLE)) {
+        /* This key does nothing else, so there is nothing to confuse it with. */
+        if (player->now_main_index != mPlayer_INDEX_WAIT && player->now_main_index != mPlayer_INDEX_WALK) {
+            return FALSE;
+        }
+    } else if (player->now_main_index != mPlayer_INDEX_WAIT || mPlayer_ITEM_IS_SHOVEL(player->item_kind)) {
         return FALSE;
     }
 
@@ -7547,6 +7552,16 @@ static int Player_actor_CheckAndRequest_main_fill_hole_by_hand(GAME* game) {
 
 static int Player_actor_CheckAndRequest_main_pickup_all(GAME* game) {
     int field_type = Common_Get(field_type);
+
+#ifdef TARGET_PC
+    if (field_type == mFI_FIELDTYPE2_FG && mEv_IsNotTitleDemo() && pc_shortcut_pressed(PC_SHORTCUT_FILL_HOLE) &&
+        Player_actor_check_request_main_priority(game, mPlayer_REQUEST_PRIORITY_8) > 0 &&
+        Player_actor_check_cancel_request_change_proc_index(mPlayer_INDEX_PICKUP) == FALSE &&
+        Player_actor_CheckAndRequest_main_fill_hole_by_hand(game)) {
+        pc_shortcut_take(PC_SHORTCUT_FILL_HOLE);
+        return TRUE;
+    }
+#endif
 
     if ((field_type == mFI_FIELDTYPE2_FG || field_type == mFI_FIELDTYPE2_PLAYER_ROOM) &&
         Player_actor_CheckController_forPickup(game) &&
