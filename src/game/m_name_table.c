@@ -3,6 +3,9 @@
 #include "m_actor.h"
 #include "m_npc_personal_id.h"
 #include "m_common_data.h"
+#ifdef TARGET_PC
+#include "pc_food_stack.h"
+#endif
 
 s16 move_obj_profile_table[] = {
     mAc_PROFILE_AIRPLANE,        mAc_PROFILE_BALL,         mAc_PROFILE_MY_ROOM,      mAc_PROFILE_MBG,
@@ -192,6 +195,9 @@ extern int mNT_get_itemTableNo(mActor_name_t item) {
             int category = ITEM_NAME_GET_CAT((mActor_name_t)item);
             int idx = ITEM_NAME_GET_INDEX((mActor_name_t)item);
 
+#ifdef TARGET_PC
+            idx = ITEM_NAME_GET_INDEX(PC_FOOD_BASE(item));
+#endif
             return item1_tableNo[category][idx];
         }
 
@@ -409,6 +415,9 @@ extern int mNT_check_unknown(mActor_name_t item_no) {
     int index = ITEM_NAME_GET_INDEX(item_no);
     int res = FALSE;
 
+#ifdef TARGET_PC
+    index = ITEM_NAME_GET_INDEX(PC_FOOD_BASE(item_no));
+#endif
     switch (ITEM_NAME_GET_TYPE(item_no)) {
         case NAME_TYPE_ITEM1: {
             int category = ITEM_NAME_GET_CAT(item_no);

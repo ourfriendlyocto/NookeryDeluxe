@@ -1,4 +1,7 @@
 #include "m_player_lib.h"
+#ifdef TARGET_PC
+#include "pc_food_stack.h"
+#endif
 
 #include "m_play.h"
 #include "m_actor.h"
@@ -2676,6 +2679,14 @@ extern int mPlib_Get_space_putin_item(void) {
 
 extern int mPlib_Get_space_putin_item_forTICKET(mActor_name_t* item_p) {
     mActor_name_t item = *item_p;
+
+#ifdef TARGET_PC
+    if (PC_FOOD_COUNT(item) > 0) {
+        int food_idx = pc_food_stack_find_pocket(item, item_p);
+
+        return food_idx != -1 ? food_idx : mPlib_Get_space_putin_item();
+    }
+#endif
 
     if (ITEM_NAME_GET_TYPE(item) == NAME_TYPE_ITEM1 && ITEM_NAME_GET_CAT(item) == ITEM1_CAT_TICKET) {
         int ticket_month = (item >> 3) & 0xF;

@@ -1,4 +1,7 @@
 #include "ac_shop_goods.h"
+#ifdef TARGET_PC
+#include "pc_food_stack.h"
+#endif
 
 #include "m_common_data.h"
 #include "m_player_lib.h"
@@ -272,6 +275,9 @@ static void Shop_Goods_Actor_single_drawR(GAME* game, mActor_name_t item, xyz_t*
     const aSG_data_c* src_data_p = l_shop_goods_dsp_table;
     int i;
 
+#ifdef TARGET_PC
+    item = PC_FOOD_BASE(item);
+#endif
     for (i = 0; i < picture_count; i++) {
         const aSG_data_c* data_p = &src_data_p[i];
         // Global_light* glight = &((GAME_PLAY*)game)->global_light;
@@ -495,7 +501,11 @@ static void aSG_DrawGoodsPicture(ACTOR* actorx, GAME* game) {
             for (ux = 0; ux < UT_X_NUM; ux++) {
                 if (*fg_p != RSV_NO) {
                     for (i = 0; i < picture_count; i++) {
+#ifdef TARGET_PC
+                        if (PC_FOOD_BASE(*fg_p) >= data_p[i].item_start && PC_FOOD_BASE(*fg_p) <= data_p[i].item_end) {
+#else
                         if (*fg_p >= data_p[i].item_start && *fg_p <= data_p[i].item_end) {
+#endif
                             aSG_DrawGoods(game->graph, glight, shop_goods, bx, bz, ux, uz, &data_p[i], mCoBG_LAYER0);
                             break;
                         }
@@ -512,7 +522,12 @@ static void aSG_DrawGoodsPicture(ACTOR* actorx, GAME* game) {
             for (ux = 0; ux < UT_X_NUM; ux++) {
                 if (*fg2_p != RSV_NO) {
                     for (i = 0; i < picture_count; i++) {
+#ifdef TARGET_PC
+                        if (PC_FOOD_BASE(*fg2_p) >= data_p[i].item_start &&
+                            PC_FOOD_BASE(*fg2_p) <= data_p[i].item_end) {
+#else
                         if (*fg2_p >= data_p[i].item_start && *fg2_p <= data_p[i].item_end) {
+#endif
                             aSG_DrawGoods(game->graph, glight, shop_goods, bx, bz, ux, uz, &data_p[i], mCoBG_LAYER1);
                             break;
                         }

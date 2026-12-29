@@ -879,6 +879,10 @@ static int aNSC_check_buy_paper(u32* quant, mActor_name_t itm_name) {
     return res;
 }
 
+#ifdef TARGET_PC
+#include "pc_food_stack.h"
+#endif
+
 static int aNSC_check_buy_item_single(NPC_SHOP_COMMON_ACTOR* nook, Submenu* menu) {
 
     mActor_name_t item = menu->item_p[0].item;
@@ -904,6 +908,10 @@ static int aNSC_check_buy_item_single(NPC_SHOP_COMMON_ACTOR* nook, Submenu* menu
             quant = 1;
         } else if (ITEM_IS_PAPER(item)) {
             res = aNSC_check_buy_paper(&quant, item);
+#ifdef TARGET_PC
+        } else if (PC_FOOD_IS_STACK(item)) {
+            quant = 1; /* the whole pile is one sale */
+#endif
         } else {
             res = aNSC_check_buy_item_sub(&quant, item);
         }

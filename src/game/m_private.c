@@ -1,4 +1,7 @@
 #include "m_private.h"
+#ifdef TARGET_PC
+#include "pc_food_stack.h"
+#endif
 
 #include "m_land.h"
 #include "m_font.h"
@@ -327,6 +330,17 @@ extern int mPr_GetPossessionItemIdx(Private_c* priv, mActor_name_t item) {
 
             pockets++;
         }
+
+#ifdef TARGET_PC
+        /* Someone asking for a fruit is happy to find a pile of them */
+        if (idx == -1 && PC_FOOD_IS_SINGLE(item)) {
+            for (i = 0; i < mPr_POCKETS_SLOT_COUNT && idx == -1; i++) {
+                if (PC_FOOD_IS_STACK(priv->inventory.pockets[i]) && PC_FOOD_BASE(priv->inventory.pockets[i]) == item) {
+                    idx = i;
+                }
+            }
+        }
+#endif
     }
 
     return idx;

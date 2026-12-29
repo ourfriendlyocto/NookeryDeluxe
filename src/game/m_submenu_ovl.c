@@ -1,4 +1,7 @@
 #include "m_submenu_ovl.h"
+#ifdef TARGET_PC
+#include "pc_food_stack.h"
+#endif
 
 #include "m_font.h"
 #include "m_play.h"
@@ -425,6 +428,9 @@ static void mSM_set_drawMode(GRAPH* graph, PreRender* prerender, f32 eye_dist, f
 }
 
 static int mSM_get_groupNo(mActor_name_t item) {
+#ifdef TARGET_PC
+    item = PC_FOOD_BASE(item);
+#endif
     return ITEM_NAME_GET_INDEX(item);
 }
 

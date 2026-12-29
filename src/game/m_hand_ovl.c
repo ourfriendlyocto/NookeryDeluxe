@@ -1,4 +1,7 @@
 #include "m_hand_ovl.h"
+#ifdef TARGET_PC
+#include "pc_food_stack.h"
+#endif
 
 #include "m_submenu_ovl.h"
 #include "m_tag_ovl.h"
@@ -447,6 +450,47 @@ static void mHD_prepare_drop_paper(mHD_Ovl_c* hand_ovl, mActor_name_t* item, int
     }
 }
 
+#ifdef TARGET_PC
+static void mHD_prepare_drop_food(mHD_Ovl_c* hand_ovl, mActor_name_t* item, int idx) {
+    int held = PC_FOOD_COUNT(hand_ovl->info.item);
+    int target = PC_FOOD_COUNT(*item);
+    mActor_name_t base = PC_FOOD_BASE(hand_ovl->info.item);
+
+    if (held > 0 && target > 0 && base == PC_FOOD_BASE(*item) && held < PC_FOOD_STACK_MAX &&
+        target < PC_FOOD_STACK_MAX && hand_ovl->info.item_cond == mPr_ITEM_COND_NORMAL &&
+        mPr_GET_ITEM_COND(Now_Private->inventory.item_conditions, idx) == mPr_ITEM_COND_NORMAL) {
+        int total = held + target;
+        int extra = total > PC_FOOD_STACK_MAX ? total - PC_FOOD_STACK_MAX : 0;
+
+        Now_Private->inventory.pockets[idx] = pc_food_stack_make(base, extra);
+        hand_ovl->info.item = pc_food_stack_make(base, total - extra);
+    }
+}
+
+/* One of the pile in the hand was eaten, so the rest goes back to the pockets, or stays in the hand if they are full */
+static void mHD_keep_rest_of_food(mHD_Ovl_c* hand_ovl, mActor_name_t item) {
+    mActor_name_t rest = pc_food_stack_make(PC_FOOD_BASE(item), PC_FOOD_COUNT(item) - 1);
+    mActor_name_t stacked = rest;
+    int idx;
+
+    if (rest == EMPTY_NO) {
+        return;
+    }
+
+    idx = pc_food_stack_find_pocket(rest, &stacked);
+    if (idx == -1) {
+        idx = mPr_GetPossessionItemIdx(Now_Private, EMPTY_NO);
+    }
+
+    if (idx != -1) {
+        mPr_SetPossessionItem(Now_Private, idx, stacked, mPr_ITEM_COND_NORMAL);
+    } else {
+        hand_ovl->info.item = rest;
+        hand_ovl->info.next_act = mHD_ACTION_CLOSE;
+    }
+}
+#endif
+
 static void mHD_drop_item2(Submenu* submenu, mTG_tag_c* tag, mActor_name_t* item, int idx) {
     mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
     int cond = hand_ovl->info.item_cond;
@@ -461,6 +505,9 @@ static void mHD_drop_item2(Submenu* submenu, mTG_tag_c* tag, mActor_name_t* item
     mHD_prepare_drop_ticket(hand_ovl, item, idx);
     mHD_prepare_drop_wisp(hand_ovl, item, idx);
     mHD_prepare_drop_paper(hand_ovl, item, idx);
+#ifdef TARGET_PC
+    mHD_prepare_drop_food(hand_ovl, item, idx);
+#endif
     mHD_drop_item(submenu, tag, item, NULL);
 }
 
@@ -553,8 +600,14 @@ static void mHD_open_end_proc_item_type3(Submenu* submenu, int idx, int table) {
             mPlib_change_player_cloth(gamePT, Now_Private->cloth.idx);
         }
     } else if (category == ITEM1_CAT_FRUIT) {
+#ifdef TARGET_PC
+        submenu->overlay->inventory_ovl->food_idx = (u8)(PC_FOOD_BASE(item) - ITM_FOOD_START);
+        mHD_drop_item(submenu, tag, NULL, NULL);
+        mHD_keep_rest_of_food(hand_ovl, item);
+#else
         submenu->overlay->inventory_ovl->food_idx = (u8)(item - ITM_FOOD_START);
         mHD_drop_item(submenu, tag, NULL, NULL);
+#endif
     } else if (category == ITEM1_CAT_KABU) {
         submenu->overlay->inventory_ovl->food_idx = 8; // TODO: needs enum
         mHD_drop_item(submenu, tag, NULL, NULL);

@@ -2680,6 +2680,10 @@ static void mTG_chg_tag_func2(Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_t
     // clang-format on
 }
 
+#ifdef TARGET_PC
+#include "pc_food_stack.h"
+#endif
+
 static int mTG_check_item_on_mail(mActor_name_t item, int cond) {
     int res = TRUE;
 
@@ -2692,6 +2696,11 @@ static int mTG_check_item_on_mail(mActor_name_t item, int cond) {
         if (cat == ITEM1_CAT_KABU || cat == ITEM1_CAT_FISH || cat == ITEM1_CAT_INSECT) {
             res = FALSE;
         }
+#ifdef TARGET_PC
+        if (PC_FOOD_IS_STACK(item)) {
+            res = FALSE;
+        }
+#endif
     }
 
     return res;
@@ -3344,12 +3353,30 @@ static void mTG_nw_select_this_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info)
     mTG_close_window(submenu, menu_info, TRUE);
 }
 
+#ifdef TARGET_PC
+/* Villagers get one of a pile. The rest needs a pocket of its own, because the one it is in gets emptied. */
+static int mTG_split_food(Submenu* submenu, int idx) {
+    if (pc_food_stack_split_one(idx)) {
+        return TRUE;
+    }
+
+    mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
+    sAdo_SysTrgStart(MONO(NA_SE_A));
+    return FALSE;
+}
+#endif
+
 static void mTG_give_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     int table_idx;
     Submenu_Item_c* item_p;
     int category;
 
     table_idx = mTG_get_table_idx(&submenu->overlay->tag_ovl->tags[0]);
+#ifdef TARGET_PC
+    if (!mTG_split_food(submenu, table_idx)) {
+        return;
+    }
+#endif
     item_p = submenu->item_p;
     item_p->item = Now_Private->inventory.pockets[table_idx];
     item_p->slot_no = table_idx;
@@ -5038,6 +5065,12 @@ static void mTG_take_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
         idx = mTG_get_table_idx(&submenu->overlay->tag_ovl->tags[0]);
     }
 
+#ifdef TARGET_PC
+    if (!mTG_split_food(submenu, idx)) {
+        return;
+    }
+#endif
+
     item_p->item = Now_Private->inventory.pockets[idx];
     item_p->slot_no = idx;
     submenu->selected_item_num = 1;
@@ -5114,6 +5147,16 @@ static void mTG_1catch_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
         hand_ovl->info.hold_idx = idx;
         hand_ovl->info.catch_pg = 0;
         Now_Private->inventory.pockets[idx] = paper_item + (PAPER2STACK(paper_idx) - 1) * PAPER_UNIQUE_NUM;
+#ifdef TARGET_PC
+    } else if (PC_FOOD_IS_STACK(item)) {
+        hand_ovl->info.next_act = mHD_ACTION_CLOSE;
+        hand_ovl->info.item = PC_FOOD_BASE(item);
+        hand_ovl->info.item_cond = mPr_GET_ITEM_COND(Now_Private->inventory.item_conditions, idx);
+        hand_ovl->info.hold_tbl = mTG_TABLE_ITEM;
+        hand_ovl->info.hold_idx = idx;
+        hand_ovl->info.catch_pg = 0;
+        Now_Private->inventory.pockets[idx] = pc_food_stack_make(PC_FOOD_BASE(item), PC_FOOD_COUNT(item) - 1);
+#endif
     } else {
         hand_ovl->info.next_act = mHD_ACTION_CLOSE;
         hand_ovl->info.item = ITM_TICKET_START | (item & (0xF << 3));
@@ -5150,6 +5193,12 @@ static void mTG_bury_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     mTG_tag_c* tag = &submenu->overlay->tag_ovl->tags[0];
     int idx = mTG_get_table_idx(tag);
     mActor_name_t item = Now_Private->inventory.pockets[idx];
+#ifdef TARGET_PC
+    /* Only one of a pile goes into the hole, so that it grows into a tree */
+    mActor_name_t rest = pc_food_stack_make(PC_FOOD_BASE(item), PC_FOOD_COUNT(item) - 1);
+
+    item = PC_FOOD_BASE(item);
+#endif
 
     mTG_island_check_plant_plant(item);
     mTG_island_check_fruit_plant(item);
@@ -5158,7 +5207,11 @@ static void mTG_bury_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
         (!mSP_SearchItemCategoryPriority(item, mSP_KIND_FURNITURE, mSP_LISTTYPE_HOMEPAGE, NULL) &&
          !mSP_SearchItemCategoryPriority(item, mSP_KIND_FURNITURE, mSP_LISTTYPE_SPECIALPRESENT, NULL))) {
         mPlib_request_main_putin_scoop_from_submenu(&inv_ovl->shovel_pos, item, FALSE);
+#ifdef TARGET_PC
+        mPr_SetPossessionItem(Now_Private, idx, rest, mPr_ITEM_COND_NORMAL);
+#else
         mPr_SetPossessionItem(Now_Private, idx, EMPTY_NO, mPr_ITEM_COND_NORMAL);
+#endif
         mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
         mTG_close_window(submenu, menu_info, TRUE);
     } else {
@@ -7088,6 +7141,11 @@ static int mTG_select_tag_decide_item_normal(Submenu* submenu, mActor_name_t ite
             ret_tag_type = mTG_TYPE_CATCH_ITEM;
         }
     } else {
+#ifdef TARGET_PC
+        if (PC_FOOD_IS_STACK(item)) {
+            category = ITEM1_CAT_TICKET; /* the same choices: grab all or just one */
+        } else
+#endif
         if (category == ITEM1_CAT_TICKET && (item & 7) == 0) {
             category = ITEM1_CAT_ETC;
         }
@@ -7799,6 +7857,10 @@ static void mTG_hand_return_item(Submenu* submenu, mTG_tag_c* tag) {
                            ((1 + PAPER2STACK(dst_item - ITM_PAPER_START)) +
                             (1 + PAPER2STACK(item - ITM_PAPER_START))) <= PAPER_STACK_MAX) {
                     hand_ovl->info.ret_flag = TRUE;
+#ifdef TARGET_PC
+                } else if (pc_food_stack_fits(item, dst_item)) {
+                    hand_ovl->info.ret_flag = TRUE;
+#endif
                 }
             }
             break;
