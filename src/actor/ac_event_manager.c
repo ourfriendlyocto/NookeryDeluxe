@@ -916,6 +916,12 @@ static void be_flat_unit(mEv_place_data_c* place_data) {
     mFI_BkandUtNum2CenterWpos(&pos, place_data->block.x, place_data->block.z, place_data->unit.x, place_data->unit.z);
     fg_p = mFI_GetUnitFG(pos);
 
+#ifdef TARGET_PC
+    if (pc_outdoor_ftr_make_room(fg_p)) {
+        mFI_SetFG_common(EMPTY_NO, pos, TRUE);
+        return;
+    }
+#endif
     if (fg_p != NULL && mSN_ClearSnowman(fg_p) == FALSE) {
         item = *fg_p;
 
@@ -926,11 +932,6 @@ static void be_flat_unit(mEv_place_data_c* place_data) {
         } else if (ITEM_IS_SIGNBOARD(item)) {
             mPB_keep_item(ITM_SIGNBOARD);
             mFI_SetFG_common(EMPTY_NO, pos, TRUE);
-#ifdef TARGET_PC
-        } else if (pc_outdoor_ftr_is_placed(fg_p)) {
-            mPB_keep_item(item);
-            mFI_SetFG_common(EMPTY_NO, pos, TRUE);
-#endif
         }
     }
 }

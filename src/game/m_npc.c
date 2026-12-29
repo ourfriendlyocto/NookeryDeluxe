@@ -2677,6 +2677,15 @@ static void mNpc_BuildHouseBeforeFieldct(mActor_name_t npc_id, int bx, int bz, i
 
         deposit = mFI_GetDepositP(bx + 1, bz + 1);
 
+#ifdef TARGET_PC
+        /* Furniture makes room for the house, and for the way to its door. */
+        for (z = ut_z - 1; z <= ut_z + 3 && z < UT_Z_NUM; z++) {
+            for (x = ut_x - 1; x <= ut_x + 1; x++) {
+                pc_outdoor_ftr_make_room(&fg->items[z][x]);
+            }
+        }
+#endif
+
         for (i = 0; i < ARRAY_COUNT(set_fg); i++) {
             x = ut_d[i][0] + ut_x;
             z = ut_d[i][1] + ut_z;

@@ -49,6 +49,10 @@ int pc_outdoor_ftr_place(mActor_name_t item, const xyz_t* pos, const xyz_t* face
 /* The player is taking the piece on this tile. FALSE if none stands there. The item is still in the grid. */
 int pc_outdoor_ftr_pick_up(const xyz_t* pos);
 
+/* A building or a visitor needs this tile. Whatever stands on it goes to the lost and found at the police station, as
+ * things lying there do, with all of its tiles. Works without a field too. FALSE if nothing stands there. */
+int pc_outdoor_ftr_make_room(const mActor_name_t* fg_p);
+
 /* Holding on to a piece with A, as indoors. What the player should do, as aMR_Clip_c.judge_player_action_proc. */
 int pc_outdoor_ftr_judge_player(xyz_t* pos0, xyz_t* pos1);
 

@@ -2468,6 +2468,9 @@ extern void mFI_ClearBeecomb(int bx, int bz) {
 
 static void mFI_SetFGStructureKeep(mActor_name_t* item_p, mActor_name_t replace_item, int destroy_item) {
     if (destroy_item == FALSE) {
+#ifdef TARGET_PC
+        pc_outdoor_ftr_make_room(item_p);
+#endif
         mPB_keep_item(*item_p);
 // Aus version cleans up any snowmen here
 #if VERSION >= VER_GAFU01_00

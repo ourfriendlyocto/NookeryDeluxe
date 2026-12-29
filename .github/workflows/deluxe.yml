@@ -44,17 +44,10 @@ jobs:
           path: build/NookeryDeluxe-Windows.zip
           if-no-files-found: error
 
+  # Both in one job, because GitHub does not always have two Macs to spare.
   mac:
     if: github.repository != 'flyngmt/Nookery'
     runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - preset: x-macos-ci-arm64
-            file: NookeryDeluxe-Mac-AppleSilicon.zip
-          - preset: x-macos-ci-x86_64
-            file: NookeryDeluxe-Mac-Intel.zip
     steps:
       - uses: actions/checkout@v7
         with:
@@ -64,15 +57,22 @@ jobs:
       - run: git tag v1.0.0 79f870a30b2f0743994d2ba2ead22e8f1c1e55f7 || true
         shell: bash
       - uses: mozilla-actions/sccache-action@v0.0.11
-      - run: cmake --preset ${{ matrix.preset }}
-      - run: cmake --build --preset ${{ matrix.preset }}
-      - name: Package
-        working-directory: build/install
-        run: ditto -c -k --norsrc --noextattr --noacl --keepParent Nookery.app "../${{ matrix.file }}"
+      - name: Build for M-series chips
+        run: |
+          cmake --preset x-macos-ci-arm64
+          cmake --build --preset x-macos-ci-arm64
+          (cd build/install && ditto -c -k --norsrc --noextattr --noacl --keepParent Nookery.app ../NookeryDeluxe-Mac-AppleSilicon.zip)
+          rm -rf build/install
+      - name: Build for Intel chips
+        run: |
+          cmake --preset x-macos-ci-x86_64
+          cmake --build --preset x-macos-ci-x86_64
+          (cd build/install && ditto -c -k --norsrc --noextattr --noacl --keepParent Nookery.app ../NookeryDeluxe-Mac-Intel.zip)
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
-          name: ${{ matrix.preset }}
-          path: build/${{ matrix.file }}
+          name: mac
+          path: build/NookeryDeluxe-Mac-*.zip
           if-no-files-found: error
 
   release:

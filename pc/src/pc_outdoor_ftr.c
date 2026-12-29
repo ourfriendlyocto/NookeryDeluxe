@@ -17,6 +17,7 @@
 #include "m_play.h"
 #include "m_player.h"
 #include "m_player_lib.h"
+#include "m_police_box.h"
 #include "m_room_type.h"
 #include "m_skin_matrix.h"
 
@@ -341,6 +342,37 @@ static void reserve_parts(void) {
             l_part[part] = (u16)(tile + 1);
         }
     }
+}
+
+int pc_outdoor_ftr_make_room(const mActor_name_t* fg_p) {
+    mActor_name_t* grid = Save_Get(fg[0][0]).items[0];
+    int tile = main_tile(tile_index(fg_p));
+    mActor_name_t item;
+    int i;
+
+    if (tile < 0 || title_demo_running()) {
+        return FALSE;
+    }
+    item = grid[tile];
+    mPB_keep_item(ITEM_IS_FTR(item) ? mRmTp_FtrIdx2FtrItemNo(mRmTp_FtrItemNo2FtrIdx(item), mRmTp_DIRECT_SOUTH) : item);
+    grid[tile] = EMPTY_NO;
+    l_record[0][tile] = EMPTY_NO; /* the piece itself goes with the next update */
+    l_hidden[tile] = FALSE;
+    for (i = 0; i < TILE_NUM; i++) {
+        if (l_part[i] == tile + 1) {
+            l_part[i] = 0;
+            if (grid[i] == RSV_NO) {
+                grid[i] = EMPTY_NO;
+            }
+        }
+    }
+    if (l_hold.state != HOLD_NONE && l_hold.tile == tile) {
+        l_hold.state = HOLD_RELEASE;
+    }
+    if (l_sliding_tile == tile) {
+        l_sliding_tile = -1;
+    }
+    return TRUE;
 }
 
 static void write_parts(mActor_name_t from, mActor_name_t to) {
