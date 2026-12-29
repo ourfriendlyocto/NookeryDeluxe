@@ -520,6 +520,25 @@ static int init_sp_broker(void) {
     mSP_SelectRandomItem_New(NULL, &broker_p->items[0], 1, NULL, 0, mSP_KIND_FURNITURE, RANDOM_F(100.0f) <= event_chance ? mSP_LISTTYPE_EVENT : list, FALSE);
     mSP_SelectRandomItem_New(NULL, &broker_p->items[1], 1, broker_p->items, 1, mSP_KIND_FURNITURE, RANDOM_F(100.0f) <= event_chance ? mSP_LISTTYPE_EVENT : list, FALSE);
     mSP_SelectRandomItem_New(NULL, &broker_p->items[2], 1, broker_p->items, 2, mSP_KIND_FURNITURE, RANDOM_F(100.0f) <= event_chance ? mSP_LISTTYPE_EVENT : list, FALSE);
+#ifdef TARGET_PC
+    {
+        int has_painting = FALSE;
+
+        for (i = 0; i < 3; i++) {
+            if (broker_p->items[i] >= FTR_START(FTR_SUM_ART01) && broker_p->items[i] <= FTR_END(FTR_SUM_ART15)) {
+                has_painting = TRUE;
+            }
+        }
+
+        if (has_painting) {
+            mSP_SelectRandomItem_New(NULL, &broker_p->items[3], 1, broker_p->items, 3, mSP_KIND_FURNITURE,
+                                     RANDOM_F(100.0f) <= event_chance ? mSP_LISTTYPE_EVENT : list, FALSE);
+        } else {
+            broker_p->items[3] =
+                FTR_START(FTR_SUM_ART01) + FTR_NO_2_IDX(RANDOM(mMmd_ART_NUM)); /* always one painting */
+        }
+    }
+#endif
 
     aEvMgr_actor_regist_broker_handbill(ev_save);
     return TRUE;

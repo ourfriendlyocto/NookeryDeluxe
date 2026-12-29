@@ -611,12 +611,12 @@ static void swap_mEv_special(mEv_special_c* sp) {
     case mEv_SPNPC_BROKER: /* broker */ {
         mEv_broker_c* bk = &sp->event.broker;
         int j;
-        for (j = 0; j < mEv_BROKER_ITEM_NUM - 1; j++) {
+        for (j = 0; j < mEv_BROKER_SOLD_NUM; j++) {
             swap_PersonalID(&bk->pid[j]);
         }
         swap_lbRTC_time(&bk->end_time);
         swap32((u32*)&bk->used);
-        swap16_array(bk->sold_items, mEv_BROKER_ITEM_NUM - 1);
+        swap16_array(bk->sold_items, mEv_BROKER_SOLD_NUM);
         swap16_array(bk->items, mEv_BROKER_ITEM_NUM);
         break;
     }

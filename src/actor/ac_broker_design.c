@@ -35,13 +35,20 @@ static void aBD_SetFurnitureFg(ACTOR* actorx) {
     mActor_name_t* item_p = Save_Get(event_save_data).special.event.broker.items;
     int i;
     mActor_name_t* fg_p = mFI_BkNumtoUtFGTop(0, 0);
-    static aBD_set_data_c set_data[] = { { 2, 2 }, { 4, 2 }, { 2, 4 } };
+    static aBD_set_data_c set_data[] = {
+        { 2, 2 },
+        { 4, 2 },
+        { 2, 4 },
+#ifdef TARGET_PC
+        { 4, 4 },
+#endif
+    };
 
     for (i = 0; i < 3; i++) {
         // nothing
     }
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < mEv_BROKER_ITEM_NUM; i++) {
         int ut;
 
         ut = set_data[i].ux + set_data[i].uz * UT_X_NUM;
@@ -120,7 +127,7 @@ static int aBD_ReportFtrSales(int ux, int uz) {
             aMR_CLIP->ftrId2extinguishFtr_proc(sold_ftrID);
             fg_p[local_ut] = RSV_SHOP_SOLD_FTR;
 
-            for (i = 0; i < 3; i++) {
+            for (i = 0; i < mEv_BROKER_ITEM_NUM; i++) {
                 if (ftr == ftr_p[i]) {
                     ftr_p[i] = EMPTY_NO;
                     return TRUE;

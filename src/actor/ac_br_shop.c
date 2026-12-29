@@ -106,7 +106,7 @@ static void aBRS_actor_dt(ACTOR* actor, GAME* game) {
     change_FGUnit(actor, 0);
     cKF_SkeletonInfo_R_dt(&shop->structure_class.keyframe);
 
-    if (Save_Get(event_save_data.special.event.broker.used) >= 3) {
+    if (Save_Get(event_save_data.special.event.broker.used) >= mEv_BROKER_ITEM_NUM) {
         mEv_special_event_soldout(mEv_EVENT_BROKER_SALE);
     }
 }

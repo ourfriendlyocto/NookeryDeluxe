@@ -479,15 +479,24 @@ typedef struct designer_event_s {
     mActor_name_t gifted_cloths[mEv_DESGINER_NUM];
 } mEv_designer_c;
 
+#ifdef TARGET_PC
+#define mEv_BROKER_ITEM_NUM 4 /* The fourth uses two bytes that were padding, so saves keep their layout */
+#else
 #define mEv_BROKER_ITEM_NUM 3
+#endif
+#define mEv_BROKER_SOLD_NUM 2 /* Sales that Redd remembers */
 
 typedef struct broker_event_s {
-    PersonalID_c pid[mEv_BROKER_ITEM_NUM - 1];
+    PersonalID_c pid[mEv_BROKER_SOLD_NUM];
     lbRTC_time_c end_time;
     int used;
-    mActor_name_t sold_items[mEv_BROKER_ITEM_NUM - 1];
+    mActor_name_t sold_items[mEv_BROKER_SOLD_NUM];
     mActor_name_t items[mEv_BROKER_ITEM_NUM];
 } mEv_broker_c;
+
+#ifdef TARGET_PC
+_Static_assert(sizeof(mEv_broker_c) == 0x40, "Redd's stock must not move the rest of the save");
+#endif
 
 #define mEv_ARTIST_ENTRY_SAVE_NUM 2
 

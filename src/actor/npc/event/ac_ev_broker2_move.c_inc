@@ -59,7 +59,7 @@ static void aEBR2_set_msg_data(EV_BROKER2_ACTOR* broker2) {
     int state = aEBR2_STATE_UNSOLD;
     int i;
 
-    for (i = 0; i < mEv_BROKER_ITEM_NUM - 1; i++) {
+    for (i = 0; i < mEv_BROKER_SOLD_NUM; i++) {
         if (mPr_NullCheckPersonalID(pID) == FALSE) {
             if (mPr_CheckCmpPersonalID(pID, &Now_Private->player_ID) == TRUE) {
                 state |= aEBR2_STATE_SOLD_CURRENT;
@@ -431,8 +431,13 @@ static void aEBR2_sell_check(EV_BROKER2_ACTOR* broker2, GAME_PLAY* play) {
 }
 
 static void aEBR2_sell_after(EV_BROKER2_ACTOR* broker2, GAME_PLAY* play) {
+#ifdef TARGET_PC
+    static int item_ux[] = {2, 4, 2, 4};
+    static int item_uz[] = {2, 2, 4, 4};
+#else
     static int item_ux[] = {2, 4, 2};
     static int item_uz[] = {2, 2, 4};
+#endif
     mMsg_Window_c* msg_p = mMsg_Get_base_window_p();
     
     if (mMsg_Check_MainNormalContinue(msg_p) == TRUE) {
@@ -454,10 +459,14 @@ static void aEBR2_sell_after(EV_BROKER2_ACTOR* broker2, GAME_PLAY* play) {
                 mSP_get_sell_price(sell_price);
                 CLIP(broker_design_clip)->report_sales_proc(item_ux[item_idx], item_uz[item_idx]);
 
-                if (save_p->used < mEv_BROKER_ITEM_NUM - 1) {
+                if (save_p->used < mEv_BROKER_SOLD_NUM) {
                     save_p->sold_items[save_p->used] = item;
                     mPr_CopyPersonalID(&save_p->pid[save_p->used], &Now_Private->player_ID);
                     save_p->used++;
+#ifdef TARGET_PC
+                } else if (save_p->used < mEv_BROKER_ITEM_NUM - 1) {
+                    save_p->used++;
+#endif
                 } else {
                     lbRTC_TimeCopy(&save_p->end_time, Common_GetPointer(time.rtc_time));
                     save_p->used = mEv_BROKER_ITEM_NUM;
