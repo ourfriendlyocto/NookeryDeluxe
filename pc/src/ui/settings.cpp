@@ -81,62 +81,6 @@ Rml::String renderer_label(AuroraBackend renderer) {
     return localization::get("settings.video.renderer.automatic");
 }
 
-#if ACGC_HAS_WINDOW_CONTROLS
-struct ResolutionPreset {
-    int width;
-    int height;
-    bool desktop = false;
-};
-
-bool same_resolution(const ResolutionPreset& preset, int width, int height) {
-    return preset.width == width && preset.height == height;
-}
-
-std::vector<ResolutionPreset> available_resolution_presets() {
-    SDL_DisplayID display = SDL_GetDisplayForWindow(aurora::window::get_sdl_window());
-    if (display == 0) {
-        display = SDL_GetPrimaryDisplay();
-    }
-    const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(display);
-
-    /* Presets larger than the desktop would persist an off-screen window. */
-    std::vector<ResolutionPreset> presets;
-    for (const WindowResolution& resolution : kWindowResolutions) {
-        if (mode == nullptr || (resolution.width <= mode->w && resolution.height <= mode->h)) {
-            presets.push_back({ resolution.width, resolution.height });
-        }
-    }
-    if (mode != nullptr) {
-        const auto match = std::find_if(presets.begin(), presets.end(), [mode](const ResolutionPreset& preset) {
-            return same_resolution(preset, mode->w, mode->h);
-        });
-        if (match != presets.end()) {
-            match->desktop = true;
-        } else {
-            presets.push_back({ mode->w, mode->h, true });
-        }
-    }
-
-    std::sort(presets.begin(), presets.end(), [](const ResolutionPreset& lhs, const ResolutionPreset& rhs) {
-        return lhs.width < rhs.width || (lhs.width == rhs.width && lhs.height < rhs.height);
-    });
-    return presets;
-}
-
-Rml::String resolution_label(const ResolutionPreset& preset) {
-    Rml::String label = std::to_string(preset.width) + " x " + std::to_string(preset.height);
-    if (preset.desktop) {
-        label += localization::get("settings.video.resolution.desktop_suffix");
-    }
-    return label;
-}
-
-struct ResolutionEditorState {
-    int width;
-    int height;
-    bool custom;
-};
-
 /* One row per keyboard shortcut. Press a row, then the new key. */
 class ShortcutRow final : public Component {
   public:
@@ -224,6 +168,62 @@ class ShortcutRow final : public Component {
     bool mCapturing = false;
     std::shared_ptr<Capture> mCapture;
     ControlledSelectButton* mButton = nullptr;
+};
+
+#if ACGC_HAS_WINDOW_CONTROLS
+struct ResolutionPreset {
+    int width;
+    int height;
+    bool desktop = false;
+};
+
+bool same_resolution(const ResolutionPreset& preset, int width, int height) {
+    return preset.width == width && preset.height == height;
+}
+
+std::vector<ResolutionPreset> available_resolution_presets() {
+    SDL_DisplayID display = SDL_GetDisplayForWindow(aurora::window::get_sdl_window());
+    if (display == 0) {
+        display = SDL_GetPrimaryDisplay();
+    }
+    const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(display);
+
+    /* Presets larger than the desktop would persist an off-screen window. */
+    std::vector<ResolutionPreset> presets;
+    for (const WindowResolution& resolution : kWindowResolutions) {
+        if (mode == nullptr || (resolution.width <= mode->w && resolution.height <= mode->h)) {
+            presets.push_back({ resolution.width, resolution.height });
+        }
+    }
+    if (mode != nullptr) {
+        const auto match = std::find_if(presets.begin(), presets.end(), [mode](const ResolutionPreset& preset) {
+            return same_resolution(preset, mode->w, mode->h);
+        });
+        if (match != presets.end()) {
+            match->desktop = true;
+        } else {
+            presets.push_back({ mode->w, mode->h, true });
+        }
+    }
+
+    std::sort(presets.begin(), presets.end(), [](const ResolutionPreset& lhs, const ResolutionPreset& rhs) {
+        return lhs.width < rhs.width || (lhs.width == rhs.width && lhs.height < rhs.height);
+    });
+    return presets;
+}
+
+Rml::String resolution_label(const ResolutionPreset& preset) {
+    Rml::String label = std::to_string(preset.width) + " x " + std::to_string(preset.height);
+    if (preset.desktop) {
+        label += localization::get("settings.video.resolution.desktop_suffix");
+    }
+    return label;
+}
+
+struct ResolutionEditorState {
+    int width;
+    int height;
+    bool custom;
 };
 
 class ResolutionDropdown final : public DropdownButton {

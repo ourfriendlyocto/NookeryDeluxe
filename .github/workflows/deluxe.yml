@@ -168,7 +168,7 @@ jobs:
       - run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;${ANDROID_NDK_VERSION}"
       - uses: mozilla-actions/sccache-action@v0.0.11
       - run: cmake --preset x-android-ci-arm64
-      - run: cmake --build --preset x-android-ci-arm64
+      - run: cmake --build --preset x-android-ci-arm64 -- -k 0
       - name: Build the app
         working-directory: platforms/android
         run: ./gradlew :app:assembleRelease
