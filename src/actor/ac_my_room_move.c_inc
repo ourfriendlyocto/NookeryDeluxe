@@ -2037,7 +2037,14 @@ static int aMR_JudgeBreedNewFurniture(GAME* game, u16 ftr_no, int* ut_x, int* ut
                         target_ut = target_ut_x + target_ut_z * UT_X_NUM;
 
                         /* Check that the item we're setting down is placeable on the surface and it's 1x1 */
+#ifdef TARGET_PC
+                        /* Gyroids fit on tables as well */
+                        if ((layer_set_info[ftr_no] == aFTR_SET_TYPE_ON_SURFACE ||
+                             aFTR_CHECK_INTERACTION(profile->interaction_type, aFTR_INTERACTION_TYPE_HANIWA)) &&
+                            profile->shape == aFTR_SHAPE_TYPEA) {
+#else
                         if (layer_set_info[ftr_no] == aFTR_SET_TYPE_ON_SURFACE && profile->shape == aFTR_SHAPE_TYPEA) {
+#endif
                             mActor_name_t* fg_layer1_p = aMR_GetLayerTopFg(mCoBG_LAYER1);
                             mActor_name_t item;
                             int ftrID;
