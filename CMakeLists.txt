@@ -288,6 +288,12 @@ set(PC_SOURCES
     ${PC_ROOT}/src/ui/number_button.cpp
     ${PC_ROOT}/src/pc_extra_msg.c
     ${PC_ROOT}/src/pc_food_stack.c
+    ${PC_ROOT}/src/pc_nh_draw.c
+    ${PC_ROOT}/src/pc_nh_ground.c
+    ${PC_ROOT}/src/pc_nh_heads.c
+    ${PC_ROOT}/src/pc_nh_map.c
+    ${PC_ROOT}/src/pc_nh_pockets.c
+    ${PC_ROOT}/src/pc_nh_talk.c
     ${PC_ROOT}/src/ui/overlay.cpp
     ${PC_ROOT}/src/ui/prelaunch.cpp
     ${PC_ROOT}/src/ui/scrolling_background.cpp

@@ -144,6 +144,13 @@ static void mChoice_Set_DisplayScaleAndDisplayPos(mChoice_c* choice) {
     int choice_num = choice->data.choice_num;
     f32 tempDotH;
 
+#ifdef TARGET_PC
+    if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+        pc_nh_choice_place(choice, dw);
+        return;
+    }
+#endif
+
     choice->scale_x = scaleX;
     choice->scale_y = scaleY;
     tempDotH = dotH * -20.057144f;

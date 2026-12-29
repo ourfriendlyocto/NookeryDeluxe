@@ -21,6 +21,9 @@ static void mMsg_draw_font(mMsg_Window_c* msg_p, GAME* game) {
   if (fabsf(msg_p->text_scale) < 0.001f) {
     return;
   }
+#ifdef TARGET_PC
+  g_pc_nh_talking = g_pc_ui_style == PC_UI_NEW_HORIZONS;
+#endif
 
   OPEN_DISP(game->graph);
 
@@ -97,7 +100,11 @@ static void mMsg_draw_font(mMsg_Window_c* msg_p, GAME* game) {
       &pos,
       mFont_LineType_Top,
       &scale,
+#ifdef TARGET_PC
+      g_pc_nh_talking ? pc_nh_msg_text_color() : &msg_p->font_color[line_num],
+#else
       &msg_p->font_color[line_num],
+#endif
       sentence_voice_idx - total_len,
       msg_p->voice_idx,
       msg_p->voice2_idx,
@@ -113,6 +120,9 @@ static void mMsg_draw_font(mMsg_Window_c* msg_p, GAME* game) {
     total_len += line_len;
   }
 
+#ifdef TARGET_PC
+  g_pc_nh_talking = FALSE;
+#endif
   SET_FONT_DISP(gfx);
   CLOSE_DISP(game->graph);
 }

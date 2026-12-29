@@ -19,6 +19,7 @@
 #include "m_scene_table.h"
 #include "m_private.h"
 #ifdef TARGET_PC
+#include "pc_nh_ui.h"
 #include "pc_platform.h"
 #endif
 
@@ -530,6 +531,34 @@ static void mWt_mybell_confirmation_move(GAME_PLAY* play) {
     }
 }
 
+#ifdef TARGET_PC
+static void mWt_mybell_confirmation_draw_nh(GAME* game, f32 edge_x) {
+    GRAPH* g = game->graph;
+    N64Mtx* font_mtx = GRAPH_ALLOC_TYPE(g, N64Mtx, 1);
+    NhPen pen;
+    u8 str[7];
+    f32 width;
+
+    if (font_mtx == NULL) {
+        return;
+    }
+    mFont_CulcOrthoMatrix(font_mtx);
+    OPEN_DISP(g);
+    gSPMatrix(NOW_FONT_DISP++, font_mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
+    CLOSE_DISP(g);
+
+    nh_begin(&pen, g, mFont_MODE_FONT);
+    pen.alpha = S_mybell_conf.opacity;
+    pc_nh_draw_bells(&pen, edge_x + 308.0f, 12.0f);
+    nh_end(&pen);
+
+    mFont_UnintToString(str, 7, S_mybell_conf.all_money, 6, TRUE, FALSE, TRUE);
+    width = 0.875f * (f32)mFont_GetStringWidth(str, mMl_strlen(str, 7, CHAR_SPACE), TRUE);
+    mFont_SetLineStrings(game, str, 7, edge_x + 301.0f - width, 14.0f, 255, 252, 236,
+                         (int)(255.0f * S_mybell_conf.opacity), FALSE, TRUE, 0.875f, 0.875f, mFont_MODE_FONT);
+}
+#endif
+
 static void mWt_mybell_confirmation_draw(GAME_PLAY* play) {
     GAME* game = (GAME*)play;
     GRAPH* g = play->game.graph;
@@ -537,6 +566,15 @@ static void mWt_mybell_confirmation_draw(GAME_PLAY* play) {
     Gfx* font_gfx;
 #ifdef TARGET_PC
     f32 edge_x = pc_widescreen_get_hud_edge_offset();
+#endif
+
+#ifdef TARGET_PC
+    if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+        if (S_mybell_conf.draw_type != 0) {
+            mWt_mybell_confirmation_draw_nh(game, edge_x);
+        }
+        return;
+    }
 #endif
 
     font_mtx = GRAPH_ALLOC_TYPE(g, N64Mtx, 1);

@@ -1,4 +1,7 @@
 #include "m_inventory_ovl.h"
+#ifdef TARGET_PC
+#include "pc_nh_ui.h"
+#endif
 
 #include "m_player_lib.h"
 #include "ac_set_ovl_gyoei.h"
@@ -1932,6 +1935,11 @@ static void mIV_set_collect_dl(Submenu* submenu, mSM_MenuInfo_c* menu_info, GAME
         flag = FALSE;
     }
 
+#ifdef TARGET_PC
+    if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+        pc_nh_pockets_collection(submenu, game, page, flag, pos_x, pos_y);
+    } else
+#endif
     mIV_set_base_frame_dl(submenu, (GAME_PLAY*)game, graph, page, flag, pos_x, pos_y);
     if (flag) {
         OPEN_POLY_OPA_DISP(graph);
@@ -1968,6 +1976,11 @@ static void mIV_set_normal_dl(Submenu* submenu, mSM_MenuInfo_c* menu_info, GAME*
     }
 
     pos_y = mIV_get_win_posY(submenu, menu_info, mIV_PAGE_INVENTORY);
+#ifdef TARGET_PC
+    if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+        pc_nh_pockets_page(submenu, game, menu_info->data0, pos_x, pos_y);
+    } else
+#endif
     mIV_set_normal_frame_dl(submenu, (GAME_PLAY*)game, graph, pos_x, pos_y);
 
     if (mIV_up_page_draw_check(submenu, mIV_PAGE_INVENTORY)) {
@@ -1978,6 +1991,12 @@ static void mIV_set_normal_dl(Submenu* submenu, mSM_MenuInfo_c* menu_info, GAME*
         mIV_set_player(submenu, graph, (GAME_PLAY*)game, pos_x, pos_y);
         Matrix_pull();
 
+#ifdef TARGET_PC
+        if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+            pc_nh_pockets_text(submenu, game, pos_x, pos_y);
+            return;
+        }
+#endif
         submenu->overlay->set_char_matrix_proc(graph);
         mIV_SetLineStrings_centering(game, Now_Private->player_ID.land_name, mIV_STRING_LAND_NAME, pos_x, pos_y);
         mIV_SetLineStrings_centering(game, Now_Private->player_ID.player_name, mIV_STRING_PLAYER_NAME, pos_x, pos_y);

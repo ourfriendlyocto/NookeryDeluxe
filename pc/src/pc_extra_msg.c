@@ -25,8 +25,14 @@
 #define MSG_FOSSIL 0x2F65
 #define MSG_GYROID_OTHER 0x0931
 
-enum { STR_NICKNAME = 0x7E10 };
-_Static_assert(STR_NICKNAME >= mChoice_SELECT_STR_NUM, "number overlaps the disc's");
+/* What Nook says when one of these is bought: how it is used, one message each */
+#define MSG_TOOL_FIRST 0x2C13
+#define MSG_TOOL_LAST 0x2C17
+
+/* Numbers past the end of the disc's own tables */
+enum { MSG_TOOL_HELP = 0x7E10, MSG_TOOL_KNOWN };
+enum { STR_NICKNAME = 0x7E10, STR_TOOL_HELP, STR_TOOL_KNOWN };
+_Static_assert(STR_NICKNAME >= mChoice_SELECT_STR_NUM && MSG_TOOL_HELP >= MSG_MAX, "numbers overlap the disc's");
 
 /* These have zeros in them, so their size counts rather than strlen */
 static const char text_new_catch[] =
@@ -53,6 +59,15 @@ static const char text_fossil[] =
     "Hmm." PAUSE "." PAUSE "." PAUSE " Hoo hoo." PAUSE "." PAUSE "." PAGE
     "Eureka! Beyond all doubt," NL
     "this is " CODE "\x31" "!";
+
+static const char text_tool_known[] =
+    CODE "\x09\x00\x00\x15"
+    "Good, saves me the trouble," NL
+    "hm?" PAUSE NL
+    "Use it well!";
+
+static u8 s_tool_help[mMsg_MSG_BUF_MAX];
+static int s_tool_help_len;
 
 /* What is waiting for its message */
 static const char* s_text;
@@ -177,6 +192,69 @@ static int edit_gyroid_menu(u8* text, int len, int max) {
     return replace(text, len, max, pos, 10, (const char*)select, sizeof(select));
 }
 
+static u8* put_code(u8* p, int code, int value) {
+    *p++ = CHAR_CONTROL_CODE;
+    *p++ = (u8)code;
+    if (value >= 0) {
+        *p++ = (u8)(value >> 8);
+        *p++ = (u8)value;
+    }
+    return p;
+}
+
+/* "That'll be 500 Bells. Thanks much! / To use the shovel..." gets a question in the middle */
+static int edit_tool_sold(int msg_no, u8* text, int len, int max) {
+    static const char* const tool[] = { "shovel?", "net?", "fishing rod?", "axe?", "sign?" };
+    static const char ask_1[] = PAGE CODE "\x09\x00\x00\x0B" "I have to ask, do you know" NL "how to use that ";
+    const char* name = tool[msg_no - MSG_TOOL_FIRST];
+    u8* page = find(text, len, CODE "\x04", 2);
+    u8* help = find(text, len, CODE "\x02", 2);
+    u8* p;
+
+    if (page == NULL || help == NULL || help < page ||
+        (int)(page - text) + (int)sizeof(ask_1) + (int)strlen(name) + 32 > max) {
+        return len;
+    }
+
+    help += 2;
+    s_tool_help_len = len - (int)(help - text);
+    memcpy(s_tool_help, help, s_tool_help_len);
+
+    p = page;
+    memcpy(p, ask_1, sizeof(ask_1) - 1);
+    p += sizeof(ask_1) - 1;
+    memcpy(p, name, strlen(name));
+    p += strlen(name);
+    p = put_code(p, mFont_CONT_CODE_SET_SELECT_STRING_2, STR_TOOL_HELP);
+    *p++ = (u8)(STR_TOOL_KNOWN >> 8);
+    *p++ = (u8)STR_TOOL_KNOWN;
+    p = put_code(p, mFont_CONT_CODE_SET_SELECT_WINDOW, -1);
+    p = put_code(p, mFont_CONT_CODE_SET_NEXT_MESSAGE_0, MSG_TOOL_HELP);
+    p = put_code(p, mFont_CONT_CODE_SET_NEXT_MESSAGE_1, MSG_TOOL_KNOWN);
+    p = put_code(p, mFont_CONT_CODE_SET_FORCE_NEXT, -1);
+    p = put_code(p, mFont_CONT_CODE_CONTINUE, -1);
+    return (int)(p - text);
+}
+
+int pc_extra_msg_is_msg(int msg_no) {
+    return msg_no == MSG_TOOL_HELP || msg_no == MSG_TOOL_KNOWN;
+}
+
+int pc_extra_msg_load_msg(int msg_no, u8* dst, int max) {
+    int len = (int)sizeof(text_tool_known) - 1;
+
+    if (msg_no == MSG_TOOL_HELP && s_tool_help_len > 0 && s_tool_help_len <= max) {
+        memcpy(dst, s_tool_help, s_tool_help_len);
+        return s_tool_help_len;
+    }
+    if (msg_no == MSG_TOOL_KNOWN) {
+        memcpy(dst, text_tool_known, len);
+        put_code(&dst[len], mFont_CONT_CODE_LAST, -1);
+        return len + 2;
+    }
+    return 0;
+}
+
 int pc_extra_msg_edit(int msg_no, u8* text, int len, int max) {
     const char* str = s_text;
     u8* p;
@@ -184,6 +262,9 @@ int pc_extra_msg_edit(int msg_no, u8* text, int len, int max) {
 
     if (msg_no == MSG_GYROID_OTHER) {
         return edit_gyroid_menu(text, len, max);
+    }
+    if (msg_no >= MSG_TOOL_FIRST && msg_no <= MSG_TOOL_LAST) {
+        return edit_tool_sold(msg_no, text, len, max);
     }
     if (str == NULL || msg_no != s_msg_no) {
         return len;
@@ -225,14 +306,19 @@ int pc_extra_msg_edit(int msg_no, u8* text, int len, int max) {
 }
 
 int pc_extra_msg_load_choice(int str_no, u8* dst, int max) {
-    static const char nickname[] = "Your nickname...";
+    const char* str = str_no == STR_NICKNAME     ? "Your nickname..."
+                      : str_no == STR_TOOL_HELP  ? "Nope!"
+                      : str_no == STR_TOOL_KNOWN ? "I know already."
+                                                 : NULL;
+    int len;
 
-    if (str_no != STR_NICKNAME) {
+    if (str == NULL) {
         return FALSE;
     }
 
+    len = (int)strlen(str);
     memset(dst, CHAR_SPACE, max);
-    memcpy(dst, nickname, (int)sizeof(nickname) - 1 < max ? (int)sizeof(nickname) - 1 : max);
+    memcpy(dst, str, len < max ? len : max);
     return TRUE;
 }
 

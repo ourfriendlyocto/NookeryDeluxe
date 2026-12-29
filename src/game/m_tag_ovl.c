@@ -1,5 +1,8 @@
 #include "m_tag_ovl.h"
 #ifdef TARGET_PC
+#include "pc_nh_ui.h"
+#endif
+#ifdef TARGET_PC
 #include "pc_outdoor_ftr.h"
 #endif
 
@@ -9437,6 +9440,67 @@ extern Gfx sen_win_yajirushi2T_model[];
 extern Gfx sen_item2_DL_mode[];
 extern Gfx sen_win_cursor_model[];
 
+#ifdef TARGET_PC
+/* The windows whose colors tell what is in them */
+static int mTG_has_own_color(mTG_tag_c* tag) {
+    return tag->table == mTG_TABLE_CPORIGINAL_WC || tag->table == mTG_TABLE_CPMAIL_WC ||
+           tag->table == mTG_TABLE_STORAGE_WC;
+}
+
+static int mTG_lines_above_options(mTG_tag_c* tag) {
+    switch (tag->type) {
+        case mTG_TYPE_CP_DELETE2:
+        case mTG_TYPE_TAG_PUT_CHK:
+            return 2;
+        case mTG_TYPE_DUMP_MAIL:
+        case mTG_TYPE_DUMP_ITEM:
+        case mTG_TYPE_DUMP_MAIL_MARK_CONF:
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+/* In the style of New Horizons */
+static void mTG_set_win_field_nh(GRAPH* graph, mTG_tag_c* tag, f32 pos_x, f32 pos_y, int win_type,
+                                 rgba_t* own_color) {
+    static f32 half_size[mTG_WIN_NUM][2] = { { 70.0f, 13.0f }, { 86.0f, 31.0f }, { 66.0f, 70.0f } };
+    f32 tip_x = 160.0f + tag->base_pos[0] + pos_x;
+    f32 tip_y = 120.0f - tag->base_pos[1] - pos_y;
+    f32 x = tip_x + tag->scale * tag->body_ofs[0];
+    f32 y = tip_y - tag->scale * tag->body_ofs[1];
+    f32 scale = tag->scale * tag->_34;
+    f32 text_y = y - tag->scale * tag->text_ofs[1];
+    f32 half_h = half_size[win_type][1] * tag->body_scale[1] * scale;
+    mTG_tag_data_c* tag_data_p = &mTG_label_table[tag->type];
+    NhColor color = nh_rgb(win_type == mTG_WIN_SELECT ? NH_YELLOW : 0x3F9E98);
+
+    if (own_color != NULL) {
+        color.r = own_color->r;
+        color.g = own_color->g;
+        color.b = own_color->b;
+    }
+    if (win_type == mTG_WIN_SELECT && tag_data_p->words != NULL && tag->type != mTG_TYPE_HANIWA_PRICE) {
+        /* just around its lines */
+        half_h = tag->scale * (7.0f * (f32)(mTG_lines_above_options(tag) + tag_data_p->lines) + 7.0f);
+        y += half_h - tag->scale * (tag->text_ofs[1] + 7.0f);
+    }
+    pc_nh_tag_bubble(graph, x, y, half_size[win_type][0] * tag->body_scale[0] * scale, half_h, win_type != mTG_WIN_SELECT && tag->arrow_dir != 0,
+                     tip_x, tip_y, color);
+
+    if (win_type == mTG_WIN_SELECT && tag_data_p->words != NULL && tag->type != mTG_TYPE_HANIWA_PRICE &&
+        tag->tag_row >= 0 && tag->tag_row < tag_data_p->lines && tag->scale > 0.1f) {
+        u8* str = tag_data_p->words[tag->tag_row]->str;
+        f32 text_scale = tag->scale * 0.875f;
+
+        pc_nh_tag_row(graph, x + tag->scale * tag->text_ofs[0],
+                      text_y + 16.0f * text_scale * ((f32)(mTG_lines_above_options(tag) + tag->tag_row) + 0.5f),
+                      text_scale * (f32)mFont_GetStringWidth(str, mMl_strlen(str, mTG_TAG_STR_LEN, CHAR_SPACE), TRUE),
+                      tag->scale);
+    }
+}
+#endif
+
 static void mTG_set_win_field(GRAPH* graph, Submenu* submenu, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag, f32 pos_x,
                               f32 pos_y, int win_type, int draw_no) {
     // clang-format off
@@ -9597,6 +9661,18 @@ static void mTG_set_win_field(GRAPH* graph, Submenu* submenu, mSM_MenuInfo_c* me
     tag_data_p = &mTG_label_table[tag->type];
     special_color = mTG_get_special_color(menu_info, tag);
     disp_data_p = &tag_disp_data[win_type];
+
+#ifdef TARGET_PC
+    if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+        color_p = NULL;
+        if (mTG_has_own_color(tag)) {
+            color_p = tag->table == mTG_TABLE_CPORIGINAL_WC ? &wc_cporiginal_color_p[tag->tag_row]
+                                                            : &wc_cpmail_color_p[tag->tag_row];
+        }
+        mTG_set_win_field_nh(graph, tag, pos_x, pos_y, win_type, color_p);
+        return;
+    }
+#endif
 
     if (win_type == mTG_WIN_QITEM) {
         if (mTG_quest_disp_up_check(tag) == TRUE) {
@@ -9799,6 +9875,12 @@ static void mTG_price_draw(Submenu* submenu, GAME* game, f32 pos_x, f32 pos_y, f
 
 static void mTG_set_questItemInfo_sub(GAME* game, u8* str, int max_len, f32 x, f32 y, f32 scale) {
     int len = mMl_strlen(str, max_len, CHAR_SPACE);
+#ifdef TARGET_PC
+    if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+        mFont_SetLineStrings(game, str, len, x, y, 255, 253, 240, 255, FALSE, TRUE, scale, scale, mFont_MODE_POLY);
+        return;
+    }
+#endif
 
     // clang-format off
     mFont_SetLineStrings(
@@ -9856,6 +9938,14 @@ static void mTG_set_select(GAME* game, mSM_MenuInfo_c* menu_info, mTG_tag_c* tag
         } else {
             color_p = &mTG_select_col_type_off[special_color];
         }
+#ifdef TARGET_PC
+        if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+            static rgba_t nh_on = { 0x57, 0x46, 0x35, 255 };
+            static rgba_t nh_off = { 0x85, 0x70, 0x4F, 255 };
+
+            color_p = i == tag->tag_row ? &nh_on : &nh_off;
+        }
+#endif
 
         // clang-format off
         mFont_SetLineStrings(
@@ -10001,6 +10091,13 @@ static void mTG_set_character_item(Submenu* submenu, GAME* game, GRAPH* graph, m
         } else {
             color_p = &item_name_color[0];
         }
+#ifdef TARGET_PC
+        if (g_pc_ui_style == PC_UI_NEW_HORIZONS && !mTG_has_own_color(tag)) {
+            static rgba_t nh_name = { 255, 253, 240, 255 };
+
+            color_p = &nh_name;
+        }
+#endif
 
         pos_x = 160.0f + (tag->base_pos[0] + base_x + scale_rate * (tag->body_ofs[0] + tag->text_ofs[0]));
         pos_y = 120.0f - (tag->base_pos[1] + base_y + scale_rate * (tag->body_ofs[1] + tag->text_ofs[1]));

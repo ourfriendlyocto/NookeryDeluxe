@@ -28,6 +28,7 @@
 #include "zurumode.h"
 #ifdef TARGET_PC
 #include "pc_diag.h"
+#include "pc_nh_draw.h"
 #include "pc_platform.h"
 extern int g_pc_running;
 #endif
@@ -48,6 +49,9 @@ static float graph_audio_accum;
 #endif
 
 static void graph_setup_double_buffer(GRAPH* this) {
+#ifdef TARGET_PC
+    nh_new_frame();
+#endif
     bzero(&sys_dynamic, sizeof(dynamic_t));
     sys_dynamic.start_magic = SYSDYNAMIC_START_MAGIC;
     sys_dynamic.end_magic = SYSDYNAMIC_END_MAGIC;

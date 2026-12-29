@@ -1,4 +1,8 @@
 #include "m_map_ovl.h"
+#ifdef TARGET_PC
+#include "pc_nh_map.h"
+#include "pc_ui_style.h"
+#endif
 
 #include "audio.h"
 #include "m_random_field.h"
@@ -927,6 +931,13 @@ static void mMP_mouse_move(Submenu* submenu, mSM_MenuInfo_c* menu) {
         return;
     }
 
+#ifdef TARGET_PC
+    if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+        pc_nh_map_mouse(submenu, mouse_x, mouse_y);
+        return;
+    }
+#endif
+
     mouse_x -= 160.0f + menu->position[0] + mMP_MAP_OFFSET_X - 0.5f * mMP_BLOCK_SIZE_F;
     mouse_y -= 120.0f - menu->position[1] - mMP_MAP_OFFSET_Y - 0.5f * mMP_BLOCK_SIZE_F;
     if (mouse_x < 0.0f || mouse_x >= FG_BLOCK_X_NUM * mMP_BLOCK_SIZE_F ||
@@ -958,6 +969,10 @@ static void mMP_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu) {
 
     if ((trigger & (BUTTON_A | BUTTON_B | BUTTON_START)) || (menu->data0 == 1 && (trigger & BUTTON_X))) {
         mMP_close(submenu, menu);
+#ifdef TARGET_PC
+    } else if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+        pc_nh_map_move(submenu, trigger);
+#endif
     } else if (trigger & BUTTON_CLEFT) {
         if (map_ovl->sel_bx != 0) {
             map_ovl->sel_bx--;
@@ -1389,6 +1404,12 @@ static void mMP_map_ovl_draw(Submenu* submenu, GAME* game) {
     mSM_MenuInfo_c* menu = &overlay->menu_info[mSM_OVL_MAP];
 
     (*menu->pre_draw_func)(submenu, game);
+#ifdef TARGET_PC
+    if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+        pc_nh_map_draw(submenu, game, menu->position[1]);
+        return;
+    }
+#endif
     mMP_set_dl(submenu, game, menu);
 }
 
@@ -1408,6 +1429,9 @@ static void mMP_map_ovl_init(Submenu* submenu) {
 
     sAdo_SysTrgStart(0x17C);
     mMP_set_init_data(submenu->overlay->map_ovl, menu);
+#ifdef TARGET_PC
+    pc_nh_map_open(submenu);
+#endif
 }
 
 extern void mMP_map_ovl_construct(Submenu* submenu) {

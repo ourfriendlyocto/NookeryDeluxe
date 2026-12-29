@@ -575,6 +575,18 @@ SettingsWindow::SettingsWindow()
                 pane.add_text(localization::get("settings.video.theme.help"));
             });
 
+        left.register_control(
+            left.add_child<DropdownButton>(bind_dropdown(current.video.menuStyle, {
+                .key = localization::get("settings.video.menu_style.label"),
+                .options = {
+                    { localization::get("settings.video.menu_style.original") },
+                    { localization::get("settings.video.menu_style.new_horizons") },
+                },
+            })),
+            right, [](Pane& pane) {
+                pane.add_text(localization::get("settings.video.menu_style.help"));
+            });
+
         left.add_section(localization::get("settings.video.performance_section"));
         left.register_control(
             left.add_child<NumberButton>(bind(current.video.maxFrameRate,

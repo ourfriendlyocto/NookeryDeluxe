@@ -1,4 +1,7 @@
 #include "m_font.h"
+#ifdef TARGET_PC
+#include "pc_nh_ui.h"
+#endif
 
 #include "audio.h"
 #include "m_lib.h"

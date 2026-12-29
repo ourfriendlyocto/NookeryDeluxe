@@ -764,6 +764,11 @@ static void mFontChar_ContProc_set_color_char(mFontChar* this, Gfx** gfx_pp) {
   this->color.g = this->char_p[3];
   this->color.b = this->char_p[4];
   this->color.a = 255;
+#ifdef TARGET_PC
+  if (g_pc_nh_talking) {
+    pc_nh_msg_word_color(&this->color);
+  }
+#endif
   
   this->color_ctr = this->char_p[5];
 

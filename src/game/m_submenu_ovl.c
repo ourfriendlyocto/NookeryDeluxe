@@ -1,5 +1,8 @@
 #include "m_submenu_ovl.h"
 #ifdef TARGET_PC
+#include "pc_nh_ui.h"
+#endif
+#ifdef TARGET_PC
 #include "pc_food_stack.h"
 #include "m_land.h"
 #include "m_museum_display.h"
@@ -454,6 +457,12 @@ static void mSM_set_dl_item(GRAPH* graph, f32 x, f32 y, f32 scale, mSM_inventory
     f32 rect_yh;
     int t;
     int scale_factor;
+
+#ifdef TARGET_PC
+    if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+        palette = pc_nh_icon_palette(palette);
+    }
+#endif
 
     OPEN_POLY_OPA_DISP(graph);
 
@@ -1567,6 +1576,14 @@ static void mSM_draw_item(GRAPH* graph, f32 pos_x, f32 pos_y, f32 scale, mActor_
             color.b = 160;
             color.a = 255;
             l = 100;
+#ifdef TARGET_PC
+            if (g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+                /* fades into the page */
+                color.r = 0xF3;
+                color.g = 0xEA;
+                color.b = 0xCF;
+            }
+#endif
         }
     }
 
@@ -1658,7 +1675,12 @@ static void mSM_draw_mail(GRAPH* graph, f32 pos_x, f32 pos_y, f32 scale, Mail_c*
 
     gDPPipeSync(POLY_OPA_DISP++);
     gSPMatrix(POLY_OPA_DISP++, _Matrix_to_Mtx_new(graph), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+#ifdef TARGET_PC
+    gSPSegment(POLY_OPA_DISP++, G_MWO_SEGMENT_9,
+               g_pc_ui_style == PC_UI_NEW_HORIZONS ? pc_nh_icon_palette(icon->pal) : icon->pal);
+#else
     gSPSegment(POLY_OPA_DISP++, G_MWO_SEGMENT_9, icon->pal);
+#endif
     gSPSegment(POLY_OPA_DISP++, G_MWO_SEGMENT_A, icon->tex);
     gDPSetAlphaCompare(POLY_OPA_DISP++, G_AC_THRESHOLD);
     gDPSetBlendColor(POLY_OPA_DISP++, 255, 255, 255, 40);

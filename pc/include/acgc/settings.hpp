@@ -36,6 +36,11 @@ enum class InterfaceTheme : std::uint8_t {
     Night,
 };
 
+enum class MenuStyle : std::uint8_t {
+    Original = 0,
+    NewHorizons,
+};
+
 enum class TravelMoveOutChance : std::uint8_t {
     Ten = 0,
     Fifty,
@@ -59,6 +64,15 @@ constexpr auto config_enum_values(InterfaceTheme)
         { Dynamic, "dynamic" },
         { Day, "day" },
         { Night, "night" },
+    });
+}
+
+constexpr auto config_enum_values(MenuStyle)
+{
+    using enum MenuStyle;
+    return borealis::config::enum_table<MenuStyle>({
+        { Original, "original" },
+        { NewHorizons, "new_horizons" },
     });
 }
 
@@ -92,6 +106,7 @@ struct UserSettings {
         borealis::config::Var<int> windowMode;
         borealis::config::Var<int> uiScale;
         borealis::config::Var<InterfaceTheme> theme;
+        borealis::config::Var<MenuStyle> menuStyle;
         borealis::config::Var<bool> vsync;
         borealis::config::Var<int> maxFrameRate;
         borealis::config::Var<bool> hudAtEdges;

@@ -6,6 +6,7 @@
 #include "ac_birth_control.h"
 #include "dolphin/pad.h"
 #include "pc_town_layout.h"
+#include "pc_ui_style.h"
 #include "m_player_lib.h"
 #include "pc_settings.h"
 #include "borealis/io.hpp"
@@ -187,6 +188,7 @@ void migrate_settings(nlohmann::json& root, int)
 {
     migrate_enum<DiscVerificationState>(root, "backend.discVerification");
     migrate_enum<InterfaceTheme>(root, "video.theme");
+    migrate_enum<MenuStyle>(root, "video.menuStyle");
     migrate_enum<AuroraBackend>(root, "video.renderer");
 
     if (const auto legacy = root.find("gameplay.reduceTravelMoveOut"); legacy != root.end()) {
@@ -230,7 +232,8 @@ UserSettings::Video::Video(borealis::config::Registry& registry)
       windowHeight(registry, "video.windowHeight", 960, { .min = 240, .max = 16384 }),
       windowMode(registry, "video.windowMode", 0, { .min = 0, .max = 2 }),
       uiScale(registry, "video.uiScale", ACGC_HAS_WINDOW_CONTROLS ? 0 : 75, { .sanitize = sanitize_ui_scale }),
-      theme(registry, "video.theme", InterfaceTheme::Dynamic), vsync(registry, "video.vsync", true),
+      theme(registry, "video.theme", InterfaceTheme::Dynamic),
+      menuStyle(registry, "video.menuStyle", MenuStyle::Original), vsync(registry, "video.vsync", true),
       maxFrameRate(registry, "video.maxFrameRate", 60, { .min = 0, .max = 1000 }),
       hudAtEdges(registry, "video.hudAtEdges", false)
 {
@@ -353,6 +356,7 @@ void apply_settings_bridge(bool refreshGameplay)
     g_pc_settings.borderless_acres = current.enhancements.borderlessAcres.get() ? 1 : 0;
     g_pc_settings.nes_aspect = current.enhancements.pillarboxNes.get() ? 1 : 0;
     g_pc_settings.fast_text = current.enhancements.fastText.get() ? 1 : 0;
+    g_pc_ui_style = current.video.menuStyle.get() == MenuStyle::NewHorizons ? PC_UI_NEW_HORIZONS : PC_UI_ORIGINAL;
     g_pc_town_layout_choice = current.enhancements.townLayoutChoice.get() ? 1 : 0;
     switch (current.enhancements.travelMoveOutChance.get()) {
         case TravelMoveOutChance::Ten:

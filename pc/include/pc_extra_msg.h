@@ -28,6 +28,10 @@ mActor_name_t pc_blathers_identify(int pocket);
 
 /* Adds the pages. Call when a message was loaded from the disc. Returns its new size. */
 int pc_extra_msg_edit(int msg_no, u8* text, int len, int max);
+/* Messages past the end of the disc's table: Nook's answers to whether you know how to use the tool you bought.
+ * Loading returns 0 when there is nothing to say. */
+int pc_extra_msg_is_msg(int msg_no);
+int pc_extra_msg_load_msg(int msg_no, u8* dst, int max);
 /* Choices past the end of the disc's table */
 int pc_extra_msg_load_choice(int str_no, u8* dst, int max);
 

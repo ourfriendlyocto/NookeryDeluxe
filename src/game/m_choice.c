@@ -4,6 +4,7 @@
 #include "game_pointer.h"
 #include "pc_skip_nook_job.h"
 #include "pc_extra_msg.h"
+#include "pc_nh_ui.h"
 #endif
 
 #include "audio.h"
@@ -78,6 +79,12 @@ extern void mChoice_Main(mChoice_c* choice, GAME* game) {
 }
 
 extern void mChoice_Draw(mChoice_c* choice, GAME* game, int mode) {
+#ifdef TARGET_PC
+    if (choice->window_visible_flag && g_pc_ui_style == PC_UI_NEW_HORIZONS) {
+        pc_nh_choice_draw(choice, game, mode);
+        return;
+    }
+#endif
     if (choice->window_visible_flag) {
         mFont_SetMatrix(game->graph, mode);
         mChoice_SetMatrix(choice, game, mode);
