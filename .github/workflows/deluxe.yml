@@ -145,7 +145,7 @@ jobs:
   # ANDROID_KEY of this repository. Without it the app is built, to see whether it still can be, but not published.
   android:
     if: github.repository != 'flyngmt/Nookery'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # newer ones have a C++ library that gets in the way of Android's
     env:
       ANDROID_NDK_VERSION: "30.0.16248370"
       ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
