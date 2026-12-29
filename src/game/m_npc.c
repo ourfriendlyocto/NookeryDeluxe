@@ -17,6 +17,7 @@
 #include "ac_npc.h"
 #ifdef TARGET_PC
 #include "pc_outdoor_ftr.h"
+#include "pc_extra_msg.h"
 #endif
 
 static int mNpc_CheckIslandAnimalID(AnmPersonalID_c* anm_id);
@@ -4004,6 +4005,9 @@ extern void mNpc_GetNpcWorldName(u8* dst, ACTOR* actor) {
                 }
             }
         } else {
+#ifdef TARGET_PC
+            if (!pc_gyroid_name_get(npc_name, actor->npc_id))
+#endif
             mNpc_GetActorWorldName(npc_name, actor->npc_id);
         }
 

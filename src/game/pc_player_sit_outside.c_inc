@@ -1,0 +1,141 @@
+/* Sitting on tree stumps and rocks. It is the chair from indoors: walk into one for a moment and the player hops on,
+ * push the stick to get off. Pushing it to another side turns the player around first, as long as there is room. */
+
+#define pcSIT_OUTSIDE_FTR -2 /* in place of the furniture's number, so it has the hard chair's sounds */
+#define pcSIT_STEP 38.0f     /* the hop starts this far from the middle... */
+#define pcSIT_BACK 3.0f      /* ...and ends here */
+
+static xyz_t pcSit_center;
+static s16 pcSit_angle;
+static f32 pcSit_timer;
+static int pcSit_released; /* the stick, since the player hopped on */
+
+static mActor_name_t* pcSit_get_seat(xyz_t* center, xyz_t pos) {
+    mActor_name_t* item = mFI_GetUnitFG(pos);
+
+    if (item == NULL || !(IS_ITEM_ROCK(*item) || IS_ITEM_TREE_STUMP(*item)) || *item == MONEY_FLOWER_SEED ||
+        !mFI_Wpos2UtCenterWpos(center, pos)) {
+        return NULL;
+    }
+
+    return item;
+}
+
+/* There is room for the player's feet on this side */
+static int pcSit_is_free_side(s16 angle) {
+    xyz_t pos = pcSit_center;
+    mActor_name_t* item;
+
+    pos.x += pcSIT_STEP * sin_s(angle);
+    pos.z += pcSIT_STEP * cos_s(angle);
+    item = mFI_GetUnitFG(pos);
+
+    return item != NULL && mFI_CheckFGNpcOn(*item) && !pc_outdoor_ftr_is_solid(item) &&
+           !mCoBG_CheckWaterAttribute(mCoBG_Wpos2BgAttribute_Original(pos)) &&
+           ABS(mCoBG_GetBgY_OnlyCenter_FromWpos2(pos, 0.0f) - mCoBG_GetBgY_OnlyCenter_FromWpos2(pcSit_center, 0.0f)) < 6.0f;
+}
+
+/* The stick's direction in the world, made straight: the four sides. The rest is how far off it was. */
+static s16 pcSit_stick_side(GAME* game, int* off) {
+    s16 angle = DEG2SHORT_ANGLE2(270.0f) + gamePT->mcon.move_angle + (s16)getCamera2AngleY((GAME_PLAY*)game);
+    s16 side = (s16)(((u16)angle + 0x2000) & 0xC000);
+
+    *off = ABS((s16)(angle - side));
+    return side;
+}
+
+/* Call every frame: hops on when the player keeps walking into a stump or a rock */
+static void pcSit_check(ACTOR* actor, GAME* game) {
+    PLAYER_ACTOR* player = (PLAYER_ACTOR*)actor;
+    int index = player->now_main_index;
+    xyz_t pos = actor->world.position;
+    xyz_t center;
+    s16 side;
+    int off;
+
+    if (Save_Get(scene_no) != SCENE_FG || gamePT->mcon.move_pR <= 0.6f ||
+        (index != mPlayer_INDEX_WAIT && index != mPlayer_INDEX_WALK && index != mPlayer_INDEX_RUN &&
+         index != mPlayer_INDEX_DASH) ||
+        player->a_btn_pressed || mEv_CheckTitleDemo() != mEv_TITLEDEMO_NONE || mEv_CheckFirstIntro()) {
+        pcSit_timer = 0.0f;
+        return;
+    }
+
+    side = pcSit_stick_side(game, &off);
+    pos.x += pcSIT_STEP * sin_s(side);
+    pos.z += pcSIT_STEP * cos_s(side);
+    if (off > DEG2SHORT_ANGLE2(25.0f) || pcSit_get_seat(&center, pos) == NULL) {
+        pcSit_timer = 0.0f;
+        return;
+    }
+
+    {
+        f32 dx = center.x - actor->world.position.x;
+        f32 dz = center.z - actor->world.position.z;
+        f32 along = dx * sin_s(side) + dz * cos_s(side);
+        f32 beside = ABS(dx * cos_s(side) - dz * sin_s(side));
+
+        /* right against it, and near its middle */
+        if (along < 5.0f || along > 41.0f || beside > 14.0f ||
+            ABS(actor->world.position.y - mCoBG_GetBgY_OnlyCenter_FromWpos2(center, 0.0f)) > 6.0f) {
+            pcSit_timer = 0.0f;
+            return;
+        }
+    }
+
+    pcSit_timer += (f32)game->graph->dt_num_60fps_frames;
+    if (pcSit_timer > 14.0f) {
+        s16 angle = side + DEG2SHORT_ANGLE2(180.0f);
+
+        pcSit_timer = 0.0f;
+        pcSit_center = center;
+        if (pcSit_is_free_side(angle) &&
+            Player_actor_check_request_main_able(game, mPlayer_INDEX_SITDOWN, mPlayer_REQUEST_PRIORITY_2)) {
+            mPlayer_request_sitdown_c* req = &player->requested_main_index_data.sitdown;
+
+            req->angle = angle;
+            req->pos.x = center.x + pcSIT_STEP * sin_s(angle);
+            req->pos.y = actor->world.position.y;
+            req->pos.z = center.z + pcSIT_STEP * cos_s(angle);
+            req->ftrID = pcSIT_OUTSIDE_FTR;
+            pcSit_angle = angle;
+            pcSit_released = FALSE;
+            Player_actor_request_main_index(game, mPlayer_INDEX_SITDOWN, mPlayer_REQUEST_PRIORITY_2);
+        }
+    }
+}
+
+/* While sitting. TRUE when the stick means to get up. */
+static int pcSit_wait(ACTOR* actor, GAME* game) {
+    s16* angle = &actor->shape_info.rotation.y;
+    int step = (int)(0x0800 * game->graph->dt_num_60fps_frames);
+    int off;
+
+    if (*angle != pcSit_angle) {
+        int left = (s16)(pcSit_angle - *angle);
+        f32 back;
+
+        *angle = ABS(left) <= step ? pcSit_angle : (s16)(*angle + (left > 0 ? step : -step));
+        back = pcSIT_BACK;
+        actor->world.angle.y = *angle;
+        actor->world.position.x = pcSit_center.x + back * sin_s(*angle);
+        actor->world.position.z = pcSit_center.z + back * cos_s(*angle);
+        return FALSE;
+    }
+
+    if (gamePT->mcon.move_pR < 0.2f) {
+        pcSit_released = TRUE;
+    } else if (pcSit_released && gamePT->mcon.move_pR > 0.3f) {
+        s16 side = pcSit_stick_side(game, &off);
+
+        if (side == pcSit_angle) {
+            return TRUE;
+        }
+        if (off < DEG2SHORT_ANGLE2(30.0f) && pcSit_is_free_side(side)) {
+            pcSit_angle = side;
+            pcSit_released = FALSE; /* turning around and getting up are two pushes */
+        }
+    }
+
+    return FALSE;
+}

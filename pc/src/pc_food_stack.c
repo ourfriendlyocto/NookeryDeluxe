@@ -60,6 +60,9 @@ void pc_food_icon_get(int which, u16** pal, u8** tex) {
     } else if (which == PC_FOOD_ICON_FRONT) {
         *pal = basket_front_pal;
         *tex = basket_front_tex;
+    } else if (which == PC_FOOD_ICON_DONATED) {
+        *pal = donated_pal;
+        *tex = donated_tex;
     } else {
         *pal = number_pal;
         *tex = number_tex[which < PC_FOOD_STACK_MAX ? which - 2 : PC_FOOD_STACK_MAX - 2];

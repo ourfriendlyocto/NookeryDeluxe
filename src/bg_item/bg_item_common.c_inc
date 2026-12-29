@@ -596,12 +596,13 @@ static int bIT_common_bury_after(mActor_name_t fg_bury_item, mActor_name_t fg_ho
     int i;
 
     *buried_item_p = fg_bury_item;
-    if (fg_bury_item == ITM_FOOD_APPLE || fg_bury_item == ITM_FOOD_CHERRY || fg_bury_item == ITM_FOOD_PEAR ||
+    if (fg_bury_item == ITM_FOOD_APPLE || fg_bury_item == ITM_FOOD_CHERRY || fg_bury_item == ITM_FOOD_CHESTNUT || fg_bury_item == ITM_FOOD_PEAR ||
         fg_bury_item == ITM_FOOD_PEACH || fg_bury_item == ITM_FOOD_ORANGE || fg_bury_item == ITM_FOOD_COCONUT) {
         static bIT_fr2tr_c fr2tr_f[] = {
             { ITM_FOOD_APPLE, TREE_APPLE_SAPLING },   { ITM_FOOD_CHERRY, TREE_CHERRY_SAPLING },
             { ITM_FOOD_PEAR, TREE_PEAR_SAPLING },     { ITM_FOOD_PEACH, TREE_PEACH_SAPLING },
             { ITM_FOOD_ORANGE, TREE_ORANGE_SAPLING }, { ITM_FOOD_COCONUT, TREE_PALM_SAPLING },
+            { ITM_FOOD_CHESTNUT, TREE_CHESTNUT_SAPLING },
         };
 
         *buried_item_p = EMPTY_NO;
@@ -1023,6 +1024,7 @@ static void drop_fruit(mActor_name_t fg_item, int ut_x, int ut_z, xyz_t* drop_po
         { TREE_ORANGE_FRUIT, ITM_FOOD_ORANGE, TREE_ORANGE_NOFRUIT_0, 3 },
         { TREE_PEACH_FRUIT, ITM_FOOD_PEACH, TREE_PEACH_NOFRUIT_0, 3 },
         { TREE_PEAR_FRUIT, ITM_FOOD_PEAR, TREE_PEAR_NOFRUIT_0, 3 },
+        { TREE_CHESTNUT_FRUIT, ITM_FOOD_CHESTNUT, TREE_CHESTNUT_NOFRUIT_0, 3 },
         { TREE_CHERRY_FRUIT, ITM_FOOD_CHERRY, TREE_CHERRY_NOFRUIT_0, 3 },
         { TREE_1000BELLS, ITM_MONEY_1000, TREE, 3 },
         { TREE_10000BELLS, ITM_MONEY_10000, TREE, 3 },
@@ -1724,7 +1726,7 @@ static void bIT_actor_drop_move_fly(bg_item_drop_c* drop) {
         drop->flags &= ~0x2000;
 
         if ((drop->flags & 0x20) == 0) {
-            if (drop->fg_item == ITM_FOOD_APPLE || drop->fg_item == ITM_FOOD_CHERRY || drop->fg_item == ITM_FOOD_PEAR ||
+            if (drop->fg_item == ITM_FOOD_APPLE || drop->fg_item == ITM_FOOD_CHERRY || drop->fg_item == ITM_FOOD_CHESTNUT || drop->fg_item == ITM_FOOD_PEAR ||
                 drop->fg_item == ITM_FOOD_PEACH || drop->fg_item == ITM_FOOD_ORANGE ||
                 drop->fg_item == ITM_FOOD_COCONUT) {
                 sAdo_OngenTrgStart(0x127, &drop->position);
@@ -2197,6 +2199,13 @@ static void bIT_common_clear_treeatr(int bx, int bz, bg_item_tbl_c* tbl) {
         { TREE_CHERRY_NOFRUIT_1, 3 },
         { TREE_CHERRY_NOFRUIT_2, 3 },
         { TREE_CHERRY_FRUIT, 3 },
+        { TREE_CHESTNUT_S0, 1 },
+        { TREE_CHESTNUT_S1, 2 },
+        { TREE_CHESTNUT_S2, 3 },
+        { TREE_CHESTNUT_NOFRUIT_0, 3 },
+        { TREE_CHESTNUT_NOFRUIT_1, 3 },
+        { TREE_CHESTNUT_NOFRUIT_2, 3 },
+        { TREE_CHESTNUT_FRUIT, 3 },
         { TREE_1000BELLS_S0, 1 },
         { TREE_1000BELLS_S1, 2 },
         { TREE_1000BELLS_S2, 3 },

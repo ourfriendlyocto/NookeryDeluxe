@@ -1524,7 +1524,7 @@ static int aSOI_ins_field_attr_check_get(mCoBG_Collision_u* collision_data, int 
   (fg_item) == TREE_APPLE_FRUIT || \
   (fg_item) == TREE_ORANGE_FRUIT || \
   (fg_item) == TREE_PEACH_FRUIT || \
-  (fg_item) == TREE_PEAR_FRUIT || \
+  (fg_item) == TREE_CHESTNUT_FRUIT || (fg_item) == TREE_PEAR_FRUIT || \
   (fg_item) == TREE_CHERRY_FRUIT || \
   (fg_item) == TREE_1000BELLS || \
   (fg_item) == TREE_10000BELLS || \

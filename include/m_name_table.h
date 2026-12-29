@@ -125,6 +125,7 @@ enum {
   mNT_ITEM_TYPE_BONE,
   mNT_ITEM_TYPE_DIARY,
   mNT_ITEM_TYPE_FORK_ON,
+  mNT_ITEM_TYPE_CHESTNUT, /* in the port only */
 
   mNT_ITEM_TYPE_NUM
 };
@@ -161,7 +162,7 @@ typedef struct offset_table_s {
 #define ETC_NUM 49
 #define CARPET_NUM 67
 #define WALL_NUM 67
-#define FRUIT_NUM 8
+#define FRUIT_NUM 9
 #define PLANT_NUM 11
 #define MINIDISK_NUM 55
 #define DIARY_NUM 16
@@ -253,7 +254,7 @@ extern int mNT_check_unknown(mActor_name_t item_no);
   (((item) >= TREE_SAPLING && (item) <= TREE_30000BELLS) || \
    ((item) >= TREE_100BELLS_SAPLING && (item) <= TREE_PALM_FRUIT) || \
    ((item) >= CEDAR_TREE_SAPLING && (item) <= CEDAR_TREE) || \
-   ((item) >= GOLD_TREE_SAPLING && (item) <= GOLD_TREE) \
+   ((item) >= GOLD_TREE_SAPLING && (item) <= GOLD_TREE) || IS_ITEM_CHESTNUT_TREE((item)) \
   )
 
 #define IS_ITEM_DEAD_SAPLING(item) \
@@ -268,7 +269,7 @@ extern int mNT_check_unknown(mActor_name_t item_no);
   (((item) >= TREE_SAPLING && (item) <= TREE_30000BELLS) || \
    ((item) >= TREE_100BELLS_SAPLING && (item) <= TREE_PALM_FRUIT) || \
    ((item) >= CEDAR_TREE_SAPLING && (item) <= CEDAR_TREE) || \
-   ((item) >= GOLD_TREE_SAPLING && (item) <= GOLD_TREE) || \
+   ((item) >= GOLD_TREE_SAPLING && (item) <= GOLD_TREE) || IS_ITEM_CHESTNUT_TREE((item)) || \
    ((item) == DEAD_SAPLING) || \
    ((item) == DEAD_PALM_SAPLING) || \
    ((item) == DEAD_CEDAR_SAPLING) || \
@@ -289,7 +290,7 @@ extern int mNT_check_unknown(mActor_name_t item_no);
    ((item) == TREE_APPLE_NOFRUIT_0 || (item) == TREE_APPLE_NOFRUIT_1 || (item) == TREE_APPLE_NOFRUIT_2 || (item) == TREE_APPLE_FRUIT) || \
    ((item) == TREE_ORANGE_NOFRUIT_0 || (item) == TREE_ORANGE_NOFRUIT_1 || (item) == TREE_ORANGE_NOFRUIT_2 || (item) == TREE_ORANGE_FRUIT) || \
    ((item) == TREE_PEACH_NOFRUIT_0 || (item) == TREE_PEACH_NOFRUIT_1 || (item) == TREE_PEACH_NOFRUIT_2 || (item) == TREE_PEACH_FRUIT) || \
-   ((item) == TREE_PEAR_NOFRUIT_0 || (item) == TREE_PEAR_NOFRUIT_1 || (item) == TREE_PEAR_NOFRUIT_2 || (item) == TREE_PEAR_FRUIT) || \
+   ((item) == TREE_CHESTNUT_NOFRUIT_0 || (item) == TREE_PEAR_NOFRUIT_0 || (item) == TREE_CHESTNUT_NOFRUIT_1 || (item) == TREE_PEAR_NOFRUIT_1 || (item) == TREE_CHESTNUT_NOFRUIT_2 || (item) == TREE_PEAR_NOFRUIT_2 || (item) == TREE_CHESTNUT_FRUIT || (item) == TREE_PEAR_FRUIT) || \
    ((item) == TREE_CHERRY_NOFRUIT_0 || (item) == TREE_CHERRY_NOFRUIT_1 || (item) == TREE_CHERRY_NOFRUIT_2 || (item) == TREE_CHERRY_FRUIT) || \
    ((item) == TREE_PALM_NOFRUIT_0 || (item) == TREE_PALM_NOFRUIT_1 || (item) == TREE_PALM_NOFRUIT_2 || (item) == TREE_PALM_FRUIT) || \
    ((item) == TREE_BEES) || \
@@ -312,7 +313,7 @@ extern int mNT_check_unknown(mActor_name_t item_no);
    ((item) == TREE_APPLE_S0) || \
    ((item) == TREE_ORANGE_S0) || \
    ((item) == TREE_PEACH_S0) || \
-   ((item) == TREE_PEAR_S0) || \
+   ((item) == TREE_CHESTNUT_S0 || (item) == TREE_PEAR_S0) || \
    ((item) == TREE_CHERRY_S0) || \
    ((item) == TREE_1000BELLS_S0) || \
    ((item) == TREE_10000BELLS_S0) || \
@@ -328,7 +329,7 @@ extern int mNT_check_unknown(mActor_name_t item_no);
    ((item) == TREE_APPLE_S1) || \
    ((item) == TREE_ORANGE_S1) || \
    ((item) == TREE_PEACH_S1) || \
-   ((item) == TREE_PEAR_S1) || \
+   ((item) == TREE_CHESTNUT_S1 || (item) == TREE_PEAR_S1) || \
    ((item) == TREE_CHERRY_S1) || \
    ((item) == TREE_1000BELLS_S1) || \
    ((item) == TREE_10000BELLS_S1) || \
@@ -344,7 +345,7 @@ extern int mNT_check_unknown(mActor_name_t item_no);
    ((item) == TREE_APPLE_S2) || \
    ((item) == TREE_ORANGE_S2) || \
    ((item) == TREE_PEACH_S2) || \
-   ((item) == TREE_PEAR_S2) || \
+   ((item) == TREE_CHESTNUT_S2 || (item) == TREE_PEAR_S2) || \
    ((item) == TREE_CHERRY_S2) || \
    ((item) == TREE_1000BELLS_S2) || \
    ((item) == TREE_10000BELLS_S2) || \
@@ -360,7 +361,7 @@ extern int mNT_check_unknown(mActor_name_t item_no);
    ((item) == TREE_APPLE_FRUIT) || \
    ((item) == TREE_ORANGE_FRUIT) || \
    ((item) == TREE_PEACH_FRUIT) || \
-   ((item) == TREE_PEAR_FRUIT) || \
+   ((item) == TREE_CHESTNUT_FRUIT || (item) == TREE_PEAR_FRUIT) || \
    ((item) == TREE_CHERRY_FRUIT) || \
    ((item) == TREE_1000BELLS) || \
    ((item) == TREE_10000BELLS) || \
@@ -373,19 +374,19 @@ extern int mNT_check_unknown(mActor_name_t item_no);
    ((item) == TREE_APPLE_NOFRUIT_0) || \
    ((item) == TREE_ORANGE_NOFRUIT_0) || \
    ((item) == TREE_PEACH_NOFRUIT_0) || \
-   ((item) == TREE_PEAR_NOFRUIT_0) || \
+   ((item) == TREE_CHESTNUT_NOFRUIT_0 || (item) == TREE_PEAR_NOFRUIT_0) || \
    ((item) == TREE_CHERRY_NOFRUIT_0) || \
    ((item) == TREE_PALM_NOFRUIT_0) || \
    ((item) == TREE_APPLE_NOFRUIT_1) || \
    ((item) == TREE_ORANGE_NOFRUIT_1) || \
    ((item) == TREE_PEACH_NOFRUIT_1) || \
-   ((item) == TREE_PEAR_NOFRUIT_1) || \
+   ((item) == TREE_CHESTNUT_NOFRUIT_1 || (item) == TREE_PEAR_NOFRUIT_1) || \
    ((item) == TREE_CHERRY_NOFRUIT_1) || \
    ((item) == TREE_PALM_NOFRUIT_1) || \
    ((item) == TREE_APPLE_NOFRUIT_2) || \
    ((item) == TREE_ORANGE_NOFRUIT_2) || \
    ((item) == TREE_PEACH_NOFRUIT_2) || \
-   ((item) == TREE_PEAR_NOFRUIT_2) || \
+   ((item) == TREE_CHESTNUT_NOFRUIT_2 || (item) == TREE_PEAR_NOFRUIT_2) || \
    ((item) == TREE_CHERRY_NOFRUIT_2) || \
    ((item) == TREE_PALM_NOFRUIT_2) || \
    ((item) == TREE_BEES) || \
@@ -408,7 +409,7 @@ extern int mNT_check_unknown(mActor_name_t item_no);
   ((item) == TREE_APPLE_S0) || \
   ((item) == TREE_ORANGE_S0) || \
   ((item) == TREE_PEACH_S0) || \
-  ((item) == TREE_PEAR_S0) || \
+  ((item) == TREE_CHESTNUT_S0 || (item) == TREE_PEAR_S0) || \
   ((item) == TREE_CHERRY_S0) || \
   ((item) == TREE_1000BELLS_S0) || \
   ((item) == TREE_10000BELLS_S0) || \
@@ -426,7 +427,7 @@ extern int mNT_check_unknown(mActor_name_t item_no);
   ((item) == TREE_APPLE_S1) || \
   ((item) == TREE_ORANGE_S1) || \
   ((item) == TREE_PEACH_S1) || \
-  ((item) == TREE_PEAR_S1) || \
+  ((item) == TREE_CHESTNUT_S1 || (item) == TREE_PEAR_S1) || \
   ((item) == TREE_CHERRY_S1) || \
   ((item) == TREE_1000BELLS_S1) || \
   ((item) == TREE_10000BELLS_S1) || \
@@ -444,7 +445,7 @@ extern int mNT_check_unknown(mActor_name_t item_no);
   ((item) == TREE_APPLE_S2) || \
   ((item) == TREE_ORANGE_S2) || \
   ((item) == TREE_PEACH_S2) || \
-  ((item) == TREE_PEAR_S2) || \
+  ((item) == TREE_CHESTNUT_S2 || (item) == TREE_PEAR_S2) || \
   ((item) == TREE_CHERRY_S2) || \
   ((item) == TREE_1000BELLS_S2) || \
   ((item) == TREE_10000BELLS_S2) || \
@@ -463,7 +464,7 @@ extern int mNT_check_unknown(mActor_name_t item_no);
    ((item) == TREE_APPLE_FRUIT) || \
    ((item) == TREE_ORANGE_FRUIT) || \
    ((item) == TREE_PEACH_FRUIT) || \
-   ((item) == TREE_PEAR_FRUIT) || \
+   ((item) == TREE_CHESTNUT_FRUIT || (item) == TREE_PEAR_FRUIT) || \
    ((item) == TREE_CHERRY_FRUIT) || \
    ((item) == TREE_1000BELLS) || \
    ((item) == TREE_10000BELLS) || \
@@ -476,19 +477,19 @@ extern int mNT_check_unknown(mActor_name_t item_no);
    ((item) == TREE_APPLE_NOFRUIT_0) || \
    ((item) == TREE_ORANGE_NOFRUIT_0 ) || \
    ((item) == TREE_PEACH_NOFRUIT_0) || \
-   ((item) == TREE_PEAR_NOFRUIT_0) || \
+   ((item) == TREE_CHESTNUT_NOFRUIT_0 || (item) == TREE_PEAR_NOFRUIT_0) || \
    ((item) == TREE_CHERRY_NOFRUIT_0) || \
    ((item) == TREE_PALM_NOFRUIT_0) || \
    ((item) == TREE_APPLE_NOFRUIT_1) || \
    ((item) == TREE_ORANGE_NOFRUIT_1 ) || \
    ((item) == TREE_PEACH_NOFRUIT_1) || \
-   ((item) == TREE_PEAR_NOFRUIT_1) || \
+   ((item) == TREE_CHESTNUT_NOFRUIT_1 || (item) == TREE_PEAR_NOFRUIT_1) || \
    ((item) == TREE_CHERRY_NOFRUIT_1) || \
    ((item) == TREE_PALM_NOFRUIT_1) || \
    ((item) == TREE_APPLE_NOFRUIT_2) || \
    ((item) == TREE_ORANGE_NOFRUIT_2 ) || \
    ((item) == TREE_PEACH_NOFRUIT_2) || \
-   ((item) == TREE_PEAR_NOFRUIT_2) || \
+   ((item) == TREE_CHESTNUT_NOFRUIT_2 || (item) == TREE_PEAR_NOFRUIT_2) || \
    ((item) == TREE_CHERRY_NOFRUIT_2) || \
    ((item) == TREE_PALM_NOFRUIT_2) || \
    ((item) == TREE_BEES) || \
@@ -830,6 +831,16 @@ extern int mNT_check_unknown(mActor_name_t item_no);
 #define GOLD_TREE_SHOVEL (ENV_START + 103) /* fully grown w/ golden shovel */
 #define GOLD_TREE (ENV_START + 104) /* fully grown */
 #define DEAD_GOLD_SAPLING (ENV_START + 105)
+/* chestnut tree, in the port only */
+#define TREE_CHESTNUT_SAPLING (ENV_START + 110)
+#define TREE_CHESTNUT_S0 (ENV_START + 111)
+#define TREE_CHESTNUT_S1 (ENV_START + 112)
+#define TREE_CHESTNUT_S2 (ENV_START + 113)
+#define TREE_CHESTNUT_NOFRUIT_0 (ENV_START + 114) /* fully grown, no fruit */
+#define TREE_CHESTNUT_NOFRUIT_1 (ENV_START + 115)
+#define TREE_CHESTNUT_NOFRUIT_2 (ENV_START + 116)
+#define TREE_CHESTNUT_FRUIT (ENV_START + 117)
+#define IS_ITEM_CHESTNUT_TREE(item) ((item) >= TREE_CHESTNUT_SAPLING && (item) <= TREE_CHESTNUT_FRUIT)
 /* end of environmental objects */
 
 #define SIGNBOARD_START 0x0900
@@ -2638,7 +2649,8 @@ enum {
 #define ITM_FOOD_MUSHROOM (ITM_FOOD_START + 5)
 #define ITM_FOOD_CANDY (ITM_FOOD_START + 6)
 #define ITM_FOOD_COCONUT (ITM_FOOD_START + 7)
-#define ITM_FOOD_END (ITM_FOOD_START + 8)
+#define ITM_FOOD_CHESTNUT (ITM_FOOD_START + 8) /* in the port only */
+#define ITM_FOOD_END (ITM_FOOD_START + 9)
 
 #define ITM_ENV_START 0x2900
 #define ITM_SAPLING ITM_ENV_START

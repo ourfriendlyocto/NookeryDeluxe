@@ -674,6 +674,12 @@ static void aCR_msg_win_open_wait(NPC_CURATOR_ACTOR* curator, GAME_PLAY* play) {
                 act_idx = aCR_get_idx_to_donate_fish(item);
             } else if (item == ITM_FOSSIL) {
                 act_idx = 3;
+#ifdef TARGET_PC
+                if (pc_blathers_can_identify()) {
+                    item = pc_blathers_identify(play->submenu.item_p->slot_no);
+                    play->submenu.item_p->item = item;
+                }
+#endif
             } else {
                 act_idx = 2;
             }

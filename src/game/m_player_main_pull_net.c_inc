@@ -147,6 +147,12 @@ static void Player_actor_Pull_net_demo_ct(ACTOR* actor) {
                 msg_no = 0xA4E;
             } else {
                 msg_no = Player_actor_Get_mushi_msg_num(idx);
+#ifdef TARGET_PC
+                /* It counts as collected only once it is held up */
+                if (idx >= 0 && !mSM_COLLECT_INSECT_GET(idx)) {
+                    pc_extra_msg_new_catch(msg_no);
+                }
+#endif
             }
         } else {
             msg_no = Player_actor_Get_mushi_msg_num(idx);

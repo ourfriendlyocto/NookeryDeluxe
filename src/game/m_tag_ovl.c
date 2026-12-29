@@ -2910,13 +2910,13 @@ static int mTG_check_pos_slope(xyz_t* pos_p) {
     (item) == TREE_PEACH_NOFRUIT_1 || \
     (item) == TREE_PEACH_NOFRUIT_2 || \
     (item) == TREE_PEACH_FRUIT || \
-    (item) == TREE_PEAR_S0 || \
-    (item) == TREE_PEAR_S1 || \
-    (item) == TREE_PEAR_S2 || \
-    (item) == TREE_PEAR_NOFRUIT_0 || \
-    (item) == TREE_PEAR_NOFRUIT_1 || \
-    (item) == TREE_PEAR_NOFRUIT_2 || \
-    (item) == TREE_PEAR_FRUIT || \
+    (item) == TREE_CHESTNUT_S0 || (item) == TREE_PEAR_S0 || \
+    (item) == TREE_CHESTNUT_S1 || (item) == TREE_PEAR_S1 || \
+    (item) == TREE_CHESTNUT_S2 || (item) == TREE_PEAR_S2 || \
+    (item) == TREE_CHESTNUT_NOFRUIT_0 || (item) == TREE_PEAR_NOFRUIT_0 || \
+    (item) == TREE_CHESTNUT_NOFRUIT_1 || (item) == TREE_PEAR_NOFRUIT_1 || \
+    (item) == TREE_CHESTNUT_NOFRUIT_2 || (item) == TREE_PEAR_NOFRUIT_2 || \
+    (item) == TREE_CHESTNUT_FRUIT || (item) == TREE_PEAR_FRUIT || \
     (item) == TREE_CHERRY_S0 || \
     (item) == TREE_CHERRY_S1 || \
     (item) == TREE_CHERRY_S2 || \
@@ -4156,6 +4156,9 @@ static void mTG_island_check_fruit_plant(mActor_name_t item) {
             break;
         case ITM_FOOD_ORANGE:
             mISL_SetNowPlayerAction(mISL_PLAYER_ACTION_PLANT_ORANGE_TREE);
+            mISL_SetNowPlayerAction(mISL_PLAYER_ACTION_PLANT_TREE);
+            break;
+        case ITM_FOOD_CHESTNUT:
             mISL_SetNowPlayerAction(mISL_PLAYER_ACTION_PLANT_TREE);
             break;
         case ITM_FOOD_COCONUT:

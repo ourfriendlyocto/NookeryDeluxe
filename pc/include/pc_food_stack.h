@@ -39,6 +39,7 @@ int pc_food_stack_split_one(int idx);
 #define PC_FOOD_ICON_SIZE 64
 #define PC_FOOD_ICON_BACK 0
 #define PC_FOOD_ICON_FRONT 1
+#define PC_FOOD_ICON_DONATED -1 /* and the mark for things the museum has already */
 void pc_food_icon_get(int which, u16** pal, u8** tex);
 
 #ifdef __cplusplus

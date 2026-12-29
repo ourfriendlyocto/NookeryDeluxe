@@ -970,6 +970,7 @@ static void mIV_pl_equip_item_draw(Submenu* submenu, GAME* game) {
 extern Gfx apple_DL_mode[];
 extern Gfx nuts_DL_mode[];
 extern Gfx pear_DL_mode[];
+extern Gfx chestnut_DL_mode[];
 extern Gfx peach_DL_mode[];
 extern Gfx orange_DL_mode[];
 extern Gfx matutake_DL_mode[];
@@ -998,6 +999,7 @@ static void mIV_pl_food_item_draw(Submenu* submenu, GAME* game) {
         NULL,
         obj_item_cocoT_mat_model,
         kabu_DL_mode,
+        chestnut_DL_mode,
     };
     // clang-format on
 
@@ -1012,6 +1014,7 @@ static void mIV_pl_food_item_draw(Submenu* submenu, GAME* game) {
         obj_shop_candy_modelT,
         obj_item_cocoT_gfx_model,
         kabu_DL_vtx,
+        pear_DL_vtx,
     };
     // clang-format on
 

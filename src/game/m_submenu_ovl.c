@@ -1,6 +1,8 @@
 #include "m_submenu_ovl.h"
 #ifdef TARGET_PC
 #include "pc_food_stack.h"
+#include "m_land.h"
+#include "m_museum_display.h"
 #endif
 
 #include "m_font.h"
@@ -797,6 +799,8 @@ extern u16 inv_mwin_nuts_pal[];
 extern u8 inv_mwin_nuts_tex[];
 
 extern u16 inv_mwin_pear_pal[];
+extern u16 inv_mwin_chestnut_pal[];
+extern u8 inv_mwin_chestnut_tex[];
 extern u8 inv_mwin_pear_tex[];
 
 extern u16 inv_mwin_peach_pal[];
@@ -1244,6 +1248,7 @@ static void mSM_draw_item(GRAPH* graph, f32 pos_x, f32 pos_y, f32 scale, mActor_
         { inv_mwin_matutake2_pal, inv_mwin_matutake_tex },
         { inv_mwin_ame_pal, inv_mwin_ame_tex },
         { inv_mwin_yashi_pal, inv_mwin_yashi_tex },
+        { inv_mwin_chestnut_pal, inv_mwin_chestnut_tex },
     };
     // clang-format on
 
@@ -1573,6 +1578,17 @@ static void mSM_draw_item(GRAPH* graph, f32 pos_x, f32 pos_y, f32 scale, mActor_
         }
 #endif
         mSM_set_dl_item(graph, pos_x, pos_y, scale, icon, palette, l, &color, shadow_flag, mark_flag);
+#ifdef TARGET_PC
+        if (!present_flag && !shadow_flag && !mLd_PlayerManKindCheck() &&
+            mMmd_GetDisplayInfo(item) == mMmd_DISPLAY_ALREADY_DONATED) {
+            mSM_inventory_icon_info_c mark;
+
+            mSM_icon_size = PC_FOOD_ICON_SIZE;
+            pc_food_icon_get(PC_FOOD_ICON_DONATED, &mark.pal, &mark.tex);
+            mSM_set_dl_item(graph, pos_x, pos_y, scale, &mark, mark.pal, l, &color, FALSE, FALSE);
+            mSM_icon_size = 32;
+        }
+#endif
     }
 }
 

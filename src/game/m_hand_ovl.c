@@ -606,6 +606,9 @@ static void mHD_open_end_proc_item_type3(Submenu* submenu, int idx, int table) {
     } else if (category == ITEM1_CAT_FRUIT) {
 #ifdef TARGET_PC
         submenu->overlay->inventory_ovl->food_idx = (u8)(PC_FOOD_BASE(item) - ITM_FOOD_START);
+        if (PC_FOOD_BASE(item) == ITM_FOOD_CHESTNUT) {
+            submenu->overlay->inventory_ovl->food_idx = 9; /* 8 is the turnip */
+        }
         mHD_drop_item(submenu, tag, NULL, NULL);
         mHD_keep_rest_of_food(hand_ovl, item);
 #else

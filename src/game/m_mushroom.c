@@ -413,7 +413,7 @@ static int mMsr_CheckAroundTree(mActor_name_t* item, u8 ut_x, u8 ut_z) {
     if (ut_x < (UT_X_NUM - 1) && ut_z < (UT_Z_NUM - 1)) {
         mActor_name_t item_no = *item;
         if (item_no == TREE || item_no == TREE_APPLE_FRUIT || item_no == TREE_ORANGE_FRUIT ||
-            item_no == TREE_PEACH_FRUIT || item_no == TREE_PEAR_FRUIT || item_no == TREE_CHERRY_FRUIT ||
+            item_no == TREE_PEACH_FRUIT || item_no == TREE_CHESTNUT_FRUIT || item_no == TREE_PEAR_FRUIT || item_no == TREE_CHERRY_FRUIT ||
             item_no == TREE_1000BELLS || item_no == TREE_10000BELLS || item_no == TREE_30000BELLS ||
             item_no == TREE_100BELLS || item_no == TREE_PALM_FRUIT || item_no == CEDAR_TREE || item_no == GOLD_TREE ||
             item_no == GOLD_TREE_SHOVEL) {

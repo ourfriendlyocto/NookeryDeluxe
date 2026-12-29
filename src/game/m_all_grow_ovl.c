@@ -415,7 +415,7 @@ static int mAGrw_CheckNearTree(mActor_name_t* item, mAGrw_GrowInfo_c* grow_info,
     int i;
 
     if (*item == TREE_SAPLING || *item == TREE_APPLE_SAPLING || *item == TREE_ORANGE_SAPLING ||
-        *item == TREE_PEACH_SAPLING || *item == TREE_PEAR_SAPLING || *item == TREE_CHERRY_SAPLING ||
+        *item == TREE_PEACH_SAPLING || *item == TREE_CHESTNUT_SAPLING || *item == TREE_PEAR_SAPLING || *item == TREE_CHERRY_SAPLING ||
         *item == TREE_1000BELLS_SAPLING || *item == TREE_10000BELLS_SAPLING || *item == TREE_30000BELLS_SAPLING ||
         *item == TREE_100BELLS_SAPLING || *item == TREE_PALM_SAPLING || *item == CEDAR_TREE_SAPLING ||
         *item == GOLD_TREE_SAPLING) {
@@ -430,7 +430,7 @@ static int mAGrw_CheckNearTree(mActor_name_t* item, mAGrw_GrowInfo_c* grow_info,
                     if ((*near >= TREE_SAPLING && *near <= TREE_30000BELLS) ||
                         (*near >= TREE_100BELLS_SAPLING && *near <= TREE_PALM_FRUIT) ||
                         (*near >= CEDAR_TREE_SAPLING && *near <= CEDAR_TREE) ||
-                        (*near >= GOLD_TREE_SAPLING && *near <= GOLD_TREE) ||
+                        (*near >= GOLD_TREE_SAPLING && *near <= GOLD_TREE) || IS_ITEM_CHESTNUT_TREE(*near) ||
                         (*near == TREE_BEES || *near == TREE_FTR || *near == TREE_LIGHTS || *near == TREE_PRESENT) ||
                         (*near == TREE_BELLS) ||
                         (*near == CEDAR_TREE_BELLS || *near == CEDAR_TREE_FTR || *near == CEDAR_TREE_BEES) ||
@@ -458,7 +458,7 @@ static int mAGrw_CheckNearTree(mActor_name_t* item, mAGrw_GrowInfo_c* grow_info,
                         ((*near >= TREE_SAPLING && *near <= TREE_30000BELLS) ||
                          (*near >= TREE_100BELLS_SAPLING && *near <= TREE_PALM_FRUIT) ||
                          (*near >= CEDAR_TREE_SAPLING && *near <= CEDAR_TREE) ||
-                         (*near >= GOLD_TREE_SAPLING && *near <= GOLD_TREE) ||
+                         (*near >= GOLD_TREE_SAPLING && *near <= GOLD_TREE) || IS_ITEM_CHESTNUT_TREE(*near) ||
                          (*near == TREE_BEES || *near == TREE_FTR || *near == TREE_LIGHTS || *near == TREE_PRESENT ||
                           *near == TREE_BELLS) ||
                          (*near == CEDAR_TREE_BELLS || *near == CEDAR_TREE_FTR || *near == CEDAR_TREE_BEES) ||
@@ -466,7 +466,7 @@ static int mAGrw_CheckNearTree(mActor_name_t* item, mAGrw_GrowInfo_c* grow_info,
                          (*near == GOLD_TREE_BELLS || *near == GOLD_TREE_FTR || *near == GOLD_TREE_BEES)) &&
                             /* Saplings */
                             (*near != TREE_SAPLING && *near != TREE_APPLE_SAPLING && *near != TREE_ORANGE_SAPLING &&
-                             *near != TREE_PEACH_SAPLING && *near != TREE_PEAR_SAPLING &&
+                             *near != TREE_PEACH_SAPLING && *near != TREE_CHESTNUT_SAPLING && *near != TREE_PEAR_SAPLING &&
                              *near != TREE_CHERRY_SAPLING && *near != TREE_1000BELLS_SAPLING &&
                              *near != TREE_10000BELLS_SAPLING && *near != TREE_30000BELLS_SAPLING &&
                              *near != TREE_100BELLS_SAPLING && *near != TREE_PALM_SAPLING &&
@@ -517,7 +517,7 @@ static int mAGrw_CheckChestnutTree(mActor_name_t item, int block_height, int oce
 static int mAGrw_CheckPearTree(mActor_name_t item, int block_height, int ocean_row) {
     int res = FALSE;
 
-    if (item >= TREE_PEAR_SAPLING && item <= TREE_PEAR_FRUIT) {
+    if ((item >= TREE_PEAR_SAPLING && item <= TREE_PEAR_FRUIT) || IS_ITEM_CHESTNUT_TREE(item)) {
         res = TRUE;
     }
 
@@ -637,7 +637,7 @@ static int mAGrw_GrowTree(mActor_name_t* item, mAGrw_GrowInfo_c* grow_info, int 
 
     if ((*item >= TREE_SAPLING && *item <= TREE_30000BELLS) ||
         (*item >= TREE_100BELLS_SAPLING && *item <= TREE_PALM_FRUIT) ||
-        (*item >= CEDAR_TREE_SAPLING && *item <= CEDAR_TREE) || (*item >= GOLD_TREE_SAPLING && *item <= GOLD_TREE)) {
+        (*item >= CEDAR_TREE_SAPLING && *item <= CEDAR_TREE) || (*item >= GOLD_TREE_SAPLING && *item <= GOLD_TREE) || IS_ITEM_CHESTNUT_TREE(*item)) {
         if (mAGrw_CheckNearTree(item, grow_info, ut_x, ut_z) == TRUE) {
             int i;
 
@@ -1190,7 +1190,7 @@ static void mAGrw_SetTree0Info(u16* tree0_info, mActor_name_t* items) {
     for (z = 0; z < UT_Z_NUM; z++) {
         for (x = 0; x < UT_X_NUM; x++) {
             if (*items == TREE_SAPLING || *items == TREE_APPLE_SAPLING || *items == TREE_ORANGE_SAPLING ||
-                *items == TREE_PEACH_SAPLING || *items == TREE_PEAR_SAPLING || *items == TREE_CHERRY_SAPLING ||
+                *items == TREE_PEACH_SAPLING || *items == TREE_CHESTNUT_SAPLING || *items == TREE_PEAR_SAPLING || *items == TREE_CHERRY_SAPLING ||
                 *items == TREE_1000BELLS_SAPLING || *items == TREE_10000BELLS_SAPLING ||
                 *items == TREE_30000BELLS_SAPLING || *items == TREE_100BELLS_SAPLING || *items == TREE_PALM_SAPLING ||
                 *items == CEDAR_TREE_SAPLING || *items == GOLD_TREE_SAPLING) {
@@ -1284,7 +1284,7 @@ static void mAGrw_ThinTree(mActor_name_t* items, u16* tree0_info, int normal_tre
         if ((*items >= TREE_SAPLING && *items <= TREE_30000BELLS) ||
             (*items >= TREE_100BELLS_SAPLING && *items <= TREE_PALM_FRUIT) ||
             (*items >= CEDAR_TREE_SAPLING && *items <= CEDAR_TREE) ||
-            (*items >= GOLD_TREE_SAPLING && *items <= GOLD_TREE) ||
+            (*items >= GOLD_TREE_SAPLING && *items <= GOLD_TREE) || IS_ITEM_CHESTNUT_TREE(*items) ||
             (*items == TREE_BEES || *items == TREE_FTR || *items == TREE_LIGHTS || *items == TREE_PRESENT ||
              *items == TREE_BELLS) ||
             (*items == CEDAR_TREE_BELLS || *items == CEDAR_TREE_FTR || *items == CEDAR_TREE_BEES ||
@@ -1750,7 +1750,7 @@ static void mAGrw_GrowFieldFgItem(lbRTC_time_c* now_time, lbRTC_time_c* grow_tim
 
 static int mAGrw_CheckTree000(mActor_name_t item) {
     return item == TREE_SAPLING || item == TREE_APPLE_SAPLING || item == TREE_ORANGE_SAPLING ||
-           item == TREE_PEACH_SAPLING || item == TREE_PEAR_SAPLING || item == TREE_CHERRY_SAPLING ||
+           item == TREE_PEACH_SAPLING || item == TREE_CHESTNUT_SAPLING || item == TREE_PEAR_SAPLING || item == TREE_CHERRY_SAPLING ||
            item == TREE_1000BELLS_SAPLING || item == TREE_10000BELLS_SAPLING || item == TREE_30000BELLS_SAPLING ||
            item == TREE_100BELLS_SAPLING || item == TREE_PALM_SAPLING || item == CEDAR_TREE_SAPLING ||
            item == GOLD_TREE_SAPLING;
@@ -1758,7 +1758,7 @@ static int mAGrw_CheckTree000(mActor_name_t item) {
 
 static int mAGrw_CheckTree001(mActor_name_t item) {
     return item == TREE_S0 || item == TREE_APPLE_S0 || item == TREE_ORANGE_S0 || item == TREE_PEACH_S0 ||
-           item == TREE_PEAR_S0 || item == TREE_CHERRY_S0 || item == TREE_1000BELLS_S0 || item == TREE_10000BELLS_S0 ||
+           item == TREE_CHESTNUT_S0 || item == TREE_PEAR_S0 || item == TREE_CHERRY_S0 || item == TREE_1000BELLS_S0 || item == TREE_10000BELLS_S0 ||
            item == TREE_30000BELLS_S0 || item == TREE_1000BELLS_S0 || item == TREE_10000BELLS_S0 ||
            item == TREE_30000BELLS_S0 || item == TREE_100BELLS_S0 || item == TREE_PALM_S0 || item == CEDAR_TREE_S0 ||
            item == GOLD_TREE_S0;
@@ -1766,7 +1766,7 @@ static int mAGrw_CheckTree001(mActor_name_t item) {
 
 static int mAGrw_CheckTree002(mActor_name_t item) {
     return item == TREE_S1 || item == TREE_APPLE_S1 || item == TREE_ORANGE_S1 || item == TREE_PEACH_S1 ||
-           item == TREE_PEAR_S1 || item == TREE_CHERRY_S1 || item == TREE_1000BELLS_S1 || item == TREE_10000BELLS_S1 ||
+           item == TREE_CHESTNUT_S1 || item == TREE_PEAR_S1 || item == TREE_CHERRY_S1 || item == TREE_1000BELLS_S1 || item == TREE_10000BELLS_S1 ||
            item == TREE_30000BELLS_S1 || item == TREE_1000BELLS_S1 || item == TREE_10000BELLS_S1 ||
            item == TREE_30000BELLS_S1 || item == TREE_100BELLS_S1 || item == TREE_PALM_S1 || item == CEDAR_TREE_S1 ||
            item == GOLD_TREE_S1;
@@ -1774,7 +1774,7 @@ static int mAGrw_CheckTree002(mActor_name_t item) {
 
 static int mAGrw_CheckTree003(mActor_name_t item) {
     return item == TREE_S2 || item == TREE_APPLE_S2 || item == TREE_ORANGE_S2 || item == TREE_PEACH_S2 ||
-           item == TREE_PEAR_S2 || item == TREE_CHERRY_S2 || item == TREE_1000BELLS_S2 || item == TREE_10000BELLS_S2 ||
+           item == TREE_CHESTNUT_S2 || item == TREE_PEAR_S2 || item == TREE_CHERRY_S2 || item == TREE_1000BELLS_S2 || item == TREE_10000BELLS_S2 ||
            item == TREE_30000BELLS_S2 || item == TREE_1000BELLS_S2 || item == TREE_10000BELLS_S2 ||
            item == TREE_30000BELLS_S2 || item == TREE_100BELLS_S2 || item == TREE_PALM_S2 || item == CEDAR_TREE_S2 ||
            item == GOLD_TREE_S2;
@@ -1782,14 +1782,14 @@ static int mAGrw_CheckTree003(mActor_name_t item) {
 
 static int mAGrw_CheckTree004(mActor_name_t item) {
     return item == TREE || item == TREE_APPLE_FRUIT || item == TREE_ORANGE_FRUIT || item == TREE_PEACH_FRUIT ||
-           item == TREE_PEAR_FRUIT || item == TREE_CHERRY_FRUIT || item == TREE_1000BELLS || item == TREE_10000BELLS ||
+           item == TREE_CHESTNUT_FRUIT || item == TREE_PEAR_FRUIT || item == TREE_CHERRY_FRUIT || item == TREE_1000BELLS || item == TREE_10000BELLS ||
            item == TREE_30000BELLS || item == TREE_100BELLS || item == TREE_PALM_FRUIT || item == CEDAR_TREE ||
            item == GOLD_TREE || item == GOLD_TREE_SHOVEL || item == TREE_APPLE_NOFRUIT_0 ||
-           item == TREE_ORANGE_NOFRUIT_0 || item == TREE_PEACH_NOFRUIT_0 || item == TREE_PEAR_NOFRUIT_0 ||
+           item == TREE_ORANGE_NOFRUIT_0 || item == TREE_PEACH_NOFRUIT_0 || item == TREE_CHESTNUT_NOFRUIT_0 || item == TREE_PEAR_NOFRUIT_0 ||
            item == TREE_CHERRY_NOFRUIT_0 || item == TREE_PALM_NOFRUIT_0 || item == TREE_APPLE_NOFRUIT_1 ||
-           item == TREE_ORANGE_NOFRUIT_1 || item == TREE_PEACH_NOFRUIT_1 || item == TREE_PEAR_NOFRUIT_1 ||
+           item == TREE_ORANGE_NOFRUIT_1 || item == TREE_PEACH_NOFRUIT_1 || item == TREE_CHESTNUT_NOFRUIT_1 || item == TREE_PEAR_NOFRUIT_1 ||
            item == TREE_CHERRY_NOFRUIT_1 || item == TREE_PALM_NOFRUIT_1 || item == TREE_APPLE_NOFRUIT_2 ||
-           item == TREE_ORANGE_NOFRUIT_2 || item == TREE_PEACH_NOFRUIT_2 || item == TREE_PEAR_NOFRUIT_2 ||
+           item == TREE_ORANGE_NOFRUIT_2 || item == TREE_PEACH_NOFRUIT_2 || item == TREE_CHESTNUT_NOFRUIT_2 || item == TREE_PEAR_NOFRUIT_2 ||
            item == TREE_CHERRY_NOFRUIT_2 || item == TREE_PALM_NOFRUIT_2 || item == TREE_BEES || item == TREE_FTR ||
            item == TREE_LIGHTS || item == TREE_PRESENT || item == TREE_BELLS || item == CEDAR_TREE_BELLS ||
            item == CEDAR_TREE_FTR || item == CEDAR_TREE_BEES || item == CEDAR_TREE_LIGHTS || item == GOLD_TREE_BELLS ||
@@ -2015,7 +2015,7 @@ static void mAGrw_CancelOn(u16* cancel, int x, int z) {
 static int mAGrw_CheckCancel12(mActor_name_t item) {
     if ((item == GOLD_TREE_S0) || (item == TREE_S0 || item == TREE_S1) ||
         (item == TREE_APPLE_S0 || item == TREE_APPLE_S1) || (item == TREE_ORANGE_S0 || item == TREE_ORANGE_S1) ||
-        (item == TREE_PEACH_S0 || item == TREE_PEACH_S1) || (item == TREE_PEAR_S0 || item == TREE_PEAR_S1) ||
+        (item == TREE_PEACH_S0 || item == TREE_PEACH_S1) || (item == TREE_CHESTNUT_S0 || item == TREE_PEAR_S0 || item == TREE_CHESTNUT_S1 || item == TREE_PEAR_S1) ||
         (item == TREE_CHERRY_S0 || item == TREE_CHERRY_S1) ||
         (item == TREE_1000BELLS_S0 || item == TREE_1000BELLS_S1) ||
         (item == TREE_10000BELLS_S0 || item == TREE_10000BELLS_S1) ||
@@ -2040,8 +2040,8 @@ static int mAGrw_CheckCancel32(mActor_name_t item) {
          item == TREE_ORANGE_NOFRUIT_2 || item == TREE_ORANGE_FRUIT) ||
         (item == TREE_PEACH_S2 || item == TREE_PEACH_NOFRUIT_0 || item == TREE_PEACH_NOFRUIT_1 ||
          item == TREE_PEACH_NOFRUIT_2 || item == TREE_PEACH_FRUIT) ||
-        (item == TREE_PEAR_S2 || item == TREE_PEAR_NOFRUIT_0 || item == TREE_PEAR_NOFRUIT_1 ||
-         item == TREE_PEAR_NOFRUIT_2 || item == TREE_PEAR_FRUIT) ||
+        (item == TREE_CHESTNUT_S2 || item == TREE_PEAR_S2 || item == TREE_CHESTNUT_NOFRUIT_0 || item == TREE_PEAR_NOFRUIT_0 || item == TREE_CHESTNUT_NOFRUIT_1 || item == TREE_PEAR_NOFRUIT_1 ||
+         item == TREE_CHESTNUT_NOFRUIT_2 || item == TREE_PEAR_NOFRUIT_2 || item == TREE_CHESTNUT_FRUIT || item == TREE_PEAR_FRUIT) ||
         (item == TREE_CHERRY_S2 || item == TREE_CHERRY_NOFRUIT_0 || item == TREE_CHERRY_NOFRUIT_1 ||
          item == TREE_CHERRY_NOFRUIT_2 || item == TREE_CHERRY_FRUIT) ||
         (item == TREE_PALM_S2 || item == TREE_PALM_NOFRUIT_0 || item == TREE_PALM_NOFRUIT_1 ||

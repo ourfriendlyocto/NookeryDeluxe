@@ -153,9 +153,9 @@ static void aFSN_moving(ACTOR* actorx, GAME* game) {
       *fg_item_p == TREE_PEACH_NOFRUIT_0 ||
       *fg_item_p == TREE_PEACH_NOFRUIT_1 ||
       *fg_item_p == TREE_PEACH_NOFRUIT_2 ||
-      *fg_item_p == TREE_PEAR_NOFRUIT_0 ||
-      *fg_item_p == TREE_PEAR_NOFRUIT_1 ||
-      *fg_item_p == TREE_PEAR_NOFRUIT_2 ||
+      *fg_item_p == TREE_CHESTNUT_NOFRUIT_0 || *fg_item_p == TREE_PEAR_NOFRUIT_0 ||
+      *fg_item_p == TREE_CHESTNUT_NOFRUIT_1 || *fg_item_p == TREE_PEAR_NOFRUIT_1 ||
+      *fg_item_p == TREE_CHESTNUT_NOFRUIT_2 || *fg_item_p == TREE_PEAR_NOFRUIT_2 ||
       *fg_item_p == TREE_CHERRY_NOFRUIT_0 ||
       *fg_item_p == TREE_CHERRY_NOFRUIT_1 ||
       *fg_item_p == TREE_CHERRY_NOFRUIT_2 ||
@@ -221,9 +221,9 @@ static void aFSN_moving(ACTOR* actorx, GAME* game) {
             *fg_item_p == TREE_PEACH_NOFRUIT_0 ||
             *fg_item_p == TREE_PEACH_NOFRUIT_1 ||
             *fg_item_p == TREE_PEACH_NOFRUIT_2 ||
-            *fg_item_p == TREE_PEAR_NOFRUIT_0 ||
-            *fg_item_p == TREE_PEAR_NOFRUIT_1 ||
-            *fg_item_p == TREE_PEAR_NOFRUIT_2 ||
+            *fg_item_p == TREE_CHESTNUT_NOFRUIT_0 || *fg_item_p == TREE_PEAR_NOFRUIT_0 ||
+            *fg_item_p == TREE_CHESTNUT_NOFRUIT_1 || *fg_item_p == TREE_PEAR_NOFRUIT_1 ||
+            *fg_item_p == TREE_CHESTNUT_NOFRUIT_2 || *fg_item_p == TREE_PEAR_NOFRUIT_2 ||
             *fg_item_p == TREE_CHERRY_NOFRUIT_0 ||
             *fg_item_p == TREE_CHERRY_NOFRUIT_1 ||
             *fg_item_p == TREE_CHERRY_NOFRUIT_2 ||

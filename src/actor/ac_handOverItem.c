@@ -92,6 +92,7 @@ extern Gfx obj_item_ticketT_mat_model[];
 extern Gfx obj_item_boneT_mat_model[];
 extern Gfx obj_item_diaryT_mat_model[];
 extern Gfx obj_item_fork_onT_mat_model[];
+extern Gfx chestnut_DL_mode[];
 
 static Gfx* mode_DL_table[mNT_ITEM_TYPE_NUM] = {
   NULL,  
@@ -146,7 +147,8 @@ static Gfx* mode_DL_table[mNT_ITEM_TYPE_NUM] = {
   obj_item_ticketT_mat_model,
   obj_item_boneT_mat_model,
   obj_item_diaryT_mat_model,
-  obj_item_fork_onT_mat_model
+  obj_item_fork_onT_mat_model,
+  chestnut_DL_mode
 };
 
 extern Gfx apple_DL_vtx[];
@@ -255,7 +257,8 @@ static Gfx* vtx_DL_table[mNT_ITEM_TYPE_NUM] = {
   obj_item_ticketT_gfx_model,
   obj_item_boneT_gfx_model,
   obj_item_diaryT_gfx_model,
-  obj_item_fork_onT_gfx_model
+  obj_item_fork_onT_gfx_model,
+  pear_DL_vtx
 };
 
 /* Clip */

@@ -179,6 +179,7 @@ static u8 itemArt_Wall[WALL_NUM] = {
 static u8 itemArt_Fruit[FRUIT_NUM] = {
     mIN_ARTICLE_AN, mIN_ARTICLE_A, mIN_ARTICLE_A,    mIN_ARTICLE_A,
     mIN_ARTICLE_AN, mIN_ARTICLE_A, mIN_ARTICLE_NONE, mIN_ARTICLE_A,
+    mIN_ARTICLE_A, /* chestnut */
 };
 
 static u8 itemArt_Plant[PLANT_NUM] = {
@@ -514,24 +515,25 @@ extern void mIN_copy_name_str(u8* dst, mActor_name_t item) {
         mem_copy(dst, (u8*)bells_99000, mIN_ITEM_NAME_LEN);
         return;
     }
+    if (item_no == ITM_FOOD_CHESTNUT) {
+        static const u8 chestnut[mIN_ITEM_NAME_LEN + 1] = "chestnut        ";
+
+        mem_copy(dst, (u8*)chestnut, mIN_ITEM_NAME_LEN);
+        return;
+    }
     if (PC_FOOD_IS_STACK(item_no)) {
-        /* "apple x7" */
-        int count = PC_FOOD_COUNT(item_no);
+        /* "apple basket". How many are in it is on its picture. */
+        static const u8 basket[7] = { CHAR_SPACE, CHAR_b, CHAR_a, CHAR_s, CHAR_k, CHAR_e, CHAR_t };
         int len = mIN_ITEM_NAME_LEN;
 
         mIN_copy_name_str(dst, PC_FOOD_BASE(item_no));
         while (len > 0 && dst[len - 1] == CHAR_SPACE) {
             len--;
         }
-        if (len > mIN_ITEM_NAME_LEN - 4) {
-            len = mIN_ITEM_NAME_LEN - 4;
+        if (len > mIN_ITEM_NAME_LEN - (int)sizeof(basket)) {
+            len = mIN_ITEM_NAME_LEN - (int)sizeof(basket);
         }
-        dst[len++] = CHAR_SPACE;
-        dst[len++] = CHAR_x;
-        if (count >= 10) {
-            dst[len++] = CHAR_ZERO + count / 10;
-        }
-        dst[len] = CHAR_ZERO + count % 10;
+        mem_copy(&dst[len], (u8*)basket, sizeof(basket));
         return;
     }
 #endif
@@ -606,8 +608,13 @@ extern int mIN_get_item_article(mActor_name_t item) {
     int index = item_no & 0xFF;
 
 #ifdef TARGET_PC
-    if (PC_FOOD_IS_STACK(item_no) || item_no == ITM_MONEY_99000) {
+    if (item_no == ITM_MONEY_99000) {
         return mIN_ARTICLE_NONE;
+    }
+    if (PC_FOOD_IS_STACK(item_no)) {
+        mActor_name_t base = PC_FOOD_BASE(item_no);
+
+        return base == ITM_FOOD_APPLE || base == ITM_FOOD_ORANGE ? mIN_ARTICLE_AN : mIN_ARTICLE_A;
     }
 #endif
 

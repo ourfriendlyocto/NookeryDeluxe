@@ -29,6 +29,7 @@
 #include "m_debug.h"
 #ifdef TARGET_PC
 #include "pc_outdoor_ftr.h"
+#include "pc_extra_msg.h"
 #include "m_room_type.h"
 #endif
 
@@ -425,6 +426,9 @@ static int Player_actor_request_main_demo_getoff_boat_all(GAME* game, const xyz_
 #include "../src/game/m_player_main_pickup_jump.c_inc"
 #include "../src/game/m_player_main_pickup_furniture.c_inc"
 #include "../src/game/m_player_main_pickup_exchange.c_inc"
+#ifdef TARGET_PC
+#include "../src/game/pc_player_sit_outside.c_inc"
+#endif
 #include "../src/game/m_player_main_sitdown.c_inc"
 #include "../src/game/m_player_main_sitdown_wait.c_inc"
 #include "../src/game/m_player_main_standup.c_inc"
@@ -1758,6 +1762,9 @@ extern void Player_actor_move(ACTOR* actorx, GAME* game) {
     }
 
     (*proc[idx])(actorx, game);
+#ifdef TARGET_PC
+    pcSit_check(actorx, game);
+#endif
     Player_actor_move_other_func2(actorx, game); //
 
 #ifdef PC_ENHANCEMENTS

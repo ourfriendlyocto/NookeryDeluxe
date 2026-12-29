@@ -286,6 +286,7 @@ set(PC_SOURCES
     ${PC_ROOT}/src/ui/localization.cpp
     ${PC_ROOT}/src/ui/menu_bar.cpp
     ${PC_ROOT}/src/ui/number_button.cpp
+    ${PC_ROOT}/src/pc_extra_msg.c
     ${PC_ROOT}/src/pc_food_stack.c
     ${PC_ROOT}/src/ui/overlay.cpp
     ${PC_ROOT}/src/ui/prelaunch.cpp

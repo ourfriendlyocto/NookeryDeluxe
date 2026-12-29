@@ -380,7 +380,8 @@ static int mMsg_LoadMsgData(mMsg_Data_c* msg_data, int index, int cut) {
                     }
                 }
             }
-            pc_skip_job_edit_msg(index, msg_data->text_buf.data, size, mMsg_MSG_BUF_MAX);
+            size = pc_skip_job_edit_msg(index, msg_data->text_buf.data, size, mMsg_MSG_BUF_MAX);
+            pc_extra_msg_edit(index, msg_data->text_buf.data, size, mMsg_MSG_BUF_MAX);
 #endif
 
             msg_data->msg_no = index;

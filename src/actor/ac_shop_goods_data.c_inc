@@ -128,6 +128,7 @@ extern Gfx obj_otosiT_gfx_model[];
 extern Gfx peach_DL_mode[];
 extern Gfx peach_DL_vtx[];
 extern Gfx pear_DL_mode[];
+extern Gfx chestnut_DL_mode[];
 extern Gfx pear_DL_vtx[];
 extern Gfx int_nog_collegenote_model[];
 extern Gfx int_nog_harddiaryT_model[];
@@ -494,6 +495,15 @@ static const aSG_data_c l_shop_goods_dsp_table[] = {
         ITM_FOOD_PEAR,
         ITM_FOOD_PEAR,
         { pear_DL_mode, pear_DL_mode },
+        { pear_DL_vtx, pear_DL_vtx },
+        { NULL, NULL },
+        { NULL, NULL },
+        0
+    },
+    {
+        ITM_FOOD_CHESTNUT,
+        ITM_FOOD_CHESTNUT,
+        { chestnut_DL_mode, chestnut_DL_mode },
         { pear_DL_vtx, pear_DL_vtx },
         { NULL, NULL },
         { NULL, NULL },

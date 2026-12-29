@@ -14,6 +14,7 @@
 #include "pc_bswap.h"
 #include "pc_settings.h"
 #include "pc_skip_nook_job.h"
+#include "pc_extra_msg.h"
 #endif
 #ifdef MOUSE_INPUT
 #include "game_pointer.h"

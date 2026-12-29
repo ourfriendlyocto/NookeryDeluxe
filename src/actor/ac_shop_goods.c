@@ -231,7 +231,7 @@ static void Shop_Goods_Actor_drop_move(SHOP_GOODS_ACTOR* shop_goods) {
 
             if (single_draw_p->counter <= 27.0f && next_counter > 27.0f) {
                 if (single_draw_p->item == ITM_FOOD_APPLE || single_draw_p->item == ITM_FOOD_CHERRY ||
-                    single_draw_p->item == ITM_FOOD_PEAR || single_draw_p->item == ITM_FOOD_PEACH ||
+                    single_draw_p->item == ITM_FOOD_CHESTNUT || single_draw_p->item == ITM_FOOD_PEAR || single_draw_p->item == ITM_FOOD_PEACH ||
                     single_draw_p->item == ITM_FOOD_ORANGE) {
                     sAdo_OngenTrgStart(0x127, &single_draw_p->current_pos);
                 } else if (single_draw_p->item == ITM_MONEY_1000 || single_draw_p->item == ITM_MONEY_10000 ||

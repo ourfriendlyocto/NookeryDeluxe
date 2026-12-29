@@ -7,6 +7,9 @@
 #include "m_font.h"
 #include "m_common_data.h"
 #include "m_debug.h"
+#ifdef TARGET_PC
+#include "pc_extra_msg.h"
+#endif
 
 static u8 mLE_player_title[16] = "Enter your name.";
 static u8 mLE_country_title[18] = "Enter Destination.";
@@ -15,6 +18,9 @@ static u8 mLE_reset_title[7] = "Say it!";
 static u8 mLE_request_title[15] = "Request a song!";
 static u8 mLE_myoriginal_title[13] = "Enter a name.";
 static u8 mLE_island_title[20] = "Enter a destination.";
+#ifdef TARGET_PC
+static u8 mLE_gyroid_title[17] = "Enter a nickname.";
+#endif
 
 typedef struct ledit_win_data_s {
     f32 edit_ofs[2];
@@ -102,6 +108,15 @@ static mLE_win_data_c mLE_win_data[] = {
         mISL_ISLAND_NAME_LEN, 80, { 175, 70, 40, 255 },
         shi_win_mode, shi_win_model,
     },
+#ifdef TARGET_PC
+    {
+        { 120.0f, 72.0f }, 1.0f,
+        { 130.0f, 45.0f }, 0.875f,
+        mLE_gyroid_title, sizeof(mLE_gyroid_title),
+        PC_GYROID_NAME_LEN, 80, { 0, 0, 255, 255 },
+        nam_win_mode, nam_win_model,
+    },
+#endif
 };
 // clang-format on
 

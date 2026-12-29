@@ -40,6 +40,15 @@ static void Player_actor_request_proc_index_fromSitdown_wait(ACTOR* actor, GAME*
     PLAYER_ACTOR* player = (PLAYER_ACTOR*)actor;
     int ftr_no = player->main_data.sitdown_wait.ftrID;
 
+#ifdef TARGET_PC
+    if (ftr_no == pcSIT_OUTSIDE_FTR) {
+        if (pcSit_wait(actor, game)) {
+            Player_actor_request_main_standup(game, ftr_no, mPlayer_REQUEST_PRIORITY_22);
+        }
+        return;
+    }
+#endif
+
     if ((Player_actor_GetController_move_percentX()) || (Player_actor_GetController_move_percentY())) {
         Player_actor_request_main_standup(game, ftr_no, mPlayer_REQUEST_PRIORITY_22);
     }

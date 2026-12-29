@@ -705,6 +705,7 @@ extern u32 mSP_ItemNo2ItemPrice(mActor_name_t item_no) {
                         case ITM_FOOD_APPLE:
                         case ITM_FOOD_CHERRY:
                         case ITM_FOOD_PEAR:
+                        case ITM_FOOD_CHESTNUT:
                         case ITM_FOOD_PEACH:
                         case ITM_FOOD_ORANGE: {
                             if (Save_Get(fruit) != item_no) {

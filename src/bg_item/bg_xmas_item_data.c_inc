@@ -239,6 +239,18 @@ static bg_item_type_data_c typeData_table_bgXmasItem2[] = {
     { 0, bIT_DRAW_TYPE_GOLD_TREE004, pos_table, pos_table },      // 0x0867
     { 0, bIT_DRAW_TYPE_GOLD_TREE004, pos_table, pos_table },      // 0x0868
     { 0, bIT_DRAW_TYPE_GOLD_TREE000_DEAD, pos_table, pos_table }, // 0x0869
+    { 0, bIT_DRAW_TYPE_NONE, pos_table, pos_table },               // 0x086A
+    { 0, bIT_DRAW_TYPE_NONE, pos_table, pos_table },               // 0x086B
+    { 0, bIT_DRAW_TYPE_NONE, pos_table, pos_table },               // 0x086C
+    { 0, bIT_DRAW_TYPE_NONE, pos_table, pos_table },               // 0x086D
+    { 0, bIT_DRAW_TYPE_TREE0, pos_table, pos_table },             // 0x086E
+    { 0, bIT_DRAW_TYPE_TREE1, pos_table, pos_table },             // 0x086F
+    { 0, bIT_DRAW_TYPE_TREE2, pos_table, pos_table },             // 0x0870
+    { 0, bIT_DRAW_TYPE_TREE3, pos_table, pos_table },             // 0x0871
+    { 0, bIT_DRAW_TYPE_TREE4, pos_table, pos_table },             // 0x0872
+    { 0, bIT_DRAW_TYPE_TREE4, pos_table, pos_table },             // 0x0873
+    { 0, bIT_DRAW_TYPE_TREE4, pos_table, pos_table },             // 0x0874
+    { 0, bIT_DRAW_TYPE_TREE4_CN, pos_table, pos_table },          // 0x0875
 };
 
 static bg_item_type_data_c typeData_table_dummy[] = {
@@ -279,6 +291,8 @@ extern Gfx obj_w_tree1_deadT_gfx_model[];
 extern Gfx obj_x_tree5_lightT_mat_model[];
 extern Gfx obj_x_tree5_lightT_gfx_model[];
 
+extern Gfx chestnut_DL_mode[];
+
 static Gfx* x_tree_DL_table[] = {
     obj_w_tree5_leafT_mat_model,
     obj_w_tree5_leafT_gfx_model,
@@ -313,6 +327,7 @@ static Gfx* x_tree_DL_table[] = {
     obj_w_tree1_deadT_gfx_model,
     obj_x_tree5_lightT_mat_model,
     obj_x_tree5_lightT_gfx_model,
+    chestnut_DL_mode,
 };
 
 static bg_item_draw_list_c x_tree0_list = { &bg_item_common_draw_loop_type1, 0, 1 };
@@ -344,6 +359,8 @@ static bg_item_draw_list_c tree4_or_list = { &bg_item_common_draw_loop_type1, 24
 static bg_item_draw_list_c tree4_ph_list = { &bg_item_common_draw_loop_type1, 25, 23 };
 
 static bg_item_draw_list_c tree4_pr_list = { &bg_item_common_draw_loop_type1, 26, 23 };
+
+static bg_item_draw_list_c tree4_cn_list = { &bg_item_common_draw_loop_type1, 33, 23 };
 
 static bg_item_draw_list_c tree4_nt_list = { &bg_item_common_draw_loop_type1, 27, 23 };
 
@@ -396,6 +413,12 @@ static bg_item_draw_list_c* tree4_ph_list_table[] = {
 
 static bg_item_draw_list_c* tree4_pr_list_table[] = {
     &tree4_pr_list,
+    &x_tree0_list2,
+    &x_tree0_list,
+};
+
+static bg_item_draw_list_c* tree4_cn_list_table[] = {
+    &tree4_cn_list,
     &x_tree0_list2,
     &x_tree0_list,
 };
@@ -477,6 +500,10 @@ extern Vtx obj_tree5_shadow_v[];
 
 static bg_item_draw_part_c tree4_pr_part = {
     x_tree_DL_table, 3, tree4_pr_list_table, 4, obj_tree5_shadow_v, 60.0f, x_tree_shadow_v_fix, &x_tree0_shadow_list,
+};
+
+static bg_item_draw_part_c tree4_cn_part = {
+    x_tree_DL_table, 3, tree4_cn_list_table, 4, obj_tree5_shadow_v, 60.0f, x_tree_shadow_v_fix, &x_tree0_shadow_list,
 };
 
 extern Vtx obj_tree5_shadow_v[];
@@ -1831,6 +1858,21 @@ static bg_item_draw_part_c pear_part = {
     pear_DL_table, 1, pear_list_table, 0, NULL, 0.0f, NULL, NULL,
 };
 
+static Gfx* chestnut_DL_table[] = {
+    chestnut_DL_mode,
+    pear_DL_vtx,
+};
+
+static bg_item_draw_list_c chestnut_list = { &bg_item_common_draw_loop_type1, 0, 1 };
+
+static bg_item_draw_list_c* chestnut_list_table[] = {
+    &chestnut_list,
+};
+
+static bg_item_draw_part_c chestnut_part = {
+    chestnut_DL_table, 1, chestnut_list_table, 0, NULL, 0.0f, NULL, NULL,
+};
+
 extern Gfx nuts_DL_mode[];
 extern Gfx nuts_DL_vtx[];
 
@@ -2753,6 +2795,8 @@ static bg_item_draw_part_table_c draw_part_table_a[] = {
     { &bone_part, 1 },               // bIT_DRAW_TYPE_BONE
     { &diary_part, 1 },              // bIT_DRAW_TYPE_DIARY
     { &fork_part, 1 },               // bIT_DRAW_TYPE_FORK
+    { &chestnut_part, 1 },           // bIT_DRAW_TYPE_CHESTNUT
     { &fish_part, 0 },               // bIT_DRAW_TYPE_FISH2
+    { &tree4_cn_part, 1 },           // bIT_DRAW_TYPE_TREE4_CN
     { NULL, 0 },                     // bIT_DRAW_TYPE_NONE
 };

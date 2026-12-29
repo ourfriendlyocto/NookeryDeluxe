@@ -11,12 +11,13 @@
 #include "m_common_data.h"
 #include "m_scene_table.h"
 
-static mActor_name_t l_tree_max_table[mAGrw_FRUIT_NUM] = {
+static mActor_name_t l_tree_max_table[mAGrw_FRUIT_NUM + 1] = {
   TREE_APPLE_FRUIT,
   TREE_CHERRY_FRUIT,
   TREE_PEAR_FRUIT,
   TREE_PEACH_FRUIT,
-  TREE_ORANGE_FRUIT
+  TREE_ORANGE_FRUIT,
+  TREE_CHESTNUT_FRUIT
 };
 
 typedef struct {
@@ -325,7 +326,9 @@ extern void mAGrw_ChangeTree2FruitTree() {
   mActor_name_t fruit_tree;
   int block_z;
   
-  if (fruit < mAGrw_FRUIT_APPLE || fruit >= mAGrw_FRUIT_NUM) {
+  if (Save_Get(fruit) == ITM_FOOD_CHESTNUT) {
+    fruit = mAGrw_FRUIT_NUM;
+  } else if (fruit < mAGrw_FRUIT_APPLE || fruit >= mAGrw_FRUIT_NUM) {
     fruit = mAGrw_FRUIT_APPLE;
   }
 

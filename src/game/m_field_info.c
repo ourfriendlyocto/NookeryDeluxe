@@ -2326,7 +2326,7 @@ static int mFI_CheckDigRemoveItem(mActor_name_t* item, xyz_t wpos) {
     if ((*item >= FLOWER_LEAVES_PANSIES0 && *item <= FLOWER_TULIP2) ||
         (*item >= TREE_STUMP001 && *item <= TREE_STUMP004) || (*item >= GRASS_A && *item <= GRASS_C) ||
         (*item == TREE_SAPLING) || (*item == TREE_APPLE_SAPLING) || (*item == TREE_ORANGE_SAPLING) ||
-        (*item == TREE_PEACH_SAPLING) || (*item == TREE_PEAR_SAPLING) || (*item == TREE_CHERRY_SAPLING) ||
+        (*item == TREE_PEACH_SAPLING) || (*item == TREE_CHESTNUT_SAPLING || *item == TREE_PEAR_SAPLING) || (*item == TREE_CHERRY_SAPLING) ||
         (*item == TREE_1000BELLS_SAPLING) || (*item == TREE_10000BELLS_SAPLING) || (*item == TREE_30000BELLS_SAPLING) ||
         (*item == TREE_100BELLS_SAPLING) || (*item == DEAD_SAPLING) ||
         (*item >= TREE_PALM_STUMP001 && *item <= TREE_PALM_STUMP004) || (*item == TREE_PALM_SAPLING) ||
@@ -2777,6 +2777,14 @@ extern int mFI_CheckStructureArea(int ut_x, int ut_z, mActor_name_t structure_na
  */
 #ifndef BUGFIXES
 extern mActor_name_t mFI_GetOtherFruit() {
+#ifdef TARGET_PC
+    /* The five others, chestnuts among them, all as likely */
+    static const mActor_name_t fruits[] = { ITM_FOOD_APPLE, ITM_FOOD_CHERRY, ITM_FOOD_PEAR,
+                                            ITM_FOOD_PEACH, ITM_FOOD_ORANGE, ITM_FOOD_CHESTNUT };
+    int pick = RANDOM(ARRAY_COUNT(fruits) - 1);
+
+    return fruits[pick] == Save_Get(fruit) ? fruits[ARRAY_COUNT(fruits) - 1] : fruits[pick];
+#else
     mActor_name_t other_fruit = ITM_FOOD_START | RANDOM(4);
 
     if (other_fruit == Save_Get(fruit)) {
@@ -2784,10 +2792,19 @@ extern mActor_name_t mFI_GetOtherFruit() {
     }
 
     return other_fruit;
+#endif
 }
 #else
 /* This implementation gives an equal 25% chance for all non-native fruit to be rolled */
 extern mActor_name_t mFI_GetOtherFruit() {
+#ifdef TARGET_PC
+    /* The five others, chestnuts among them, all as likely */
+    static const mActor_name_t fruits[] = { ITM_FOOD_APPLE, ITM_FOOD_CHERRY, ITM_FOOD_PEAR,
+                                            ITM_FOOD_PEACH, ITM_FOOD_ORANGE, ITM_FOOD_CHESTNUT };
+    int pick = RANDOM(ARRAY_COUNT(fruits) - 1);
+
+    return fruits[pick] == Save_Get(fruit) ? fruits[ARRAY_COUNT(fruits) - 1] : fruits[pick];
+#else
     mActor_name_t other_fruit = ITM_FOOD_START | RANDOM(4);
 
     /* simple fix is to add one if the random fruit is also greater than the town fruit */
@@ -2796,6 +2813,7 @@ extern mActor_name_t mFI_GetOtherFruit() {
     }
 
     return other_fruit;
+#endif
 }
 #endif
 
@@ -2808,7 +2826,7 @@ extern int mFI_CheckFGNpcOn(mActor_name_t item) {
         switch (ITEM_NAME_GET_TYPE(item)) {
             case NAME_TYPE_ITEM0: {
                 if ((item == TREE_SAPLING) || (item == TREE_APPLE_SAPLING) || (item == TREE_ORANGE_SAPLING) ||
-                    (item == TREE_PEACH_SAPLING) || (item == TREE_PEAR_SAPLING) || (item == TREE_CHERRY_SAPLING) ||
+                    (item == TREE_PEACH_SAPLING) || (item == TREE_CHESTNUT_SAPLING || item == TREE_PEAR_SAPLING) || (item == TREE_CHERRY_SAPLING) ||
                     (item == TREE_1000BELLS_SAPLING) || (item == TREE_10000BELLS_SAPLING) ||
                     (item == TREE_30000BELLS_SAPLING) || (item == TREE_100BELLS_SAPLING) ||
                     (item == TREE_PALM_SAPLING) || (item == CEDAR_TREE_SAPLING) || (item == GOLD_TREE_SAPLING) ||
@@ -3579,9 +3597,9 @@ extern void mFI_PullTanukiPathTrees() {
             (fg_p[ut] == TREE_ORANGE_NOFRUIT_1) || (fg_p[ut] == TREE_ORANGE_NOFRUIT_2) ||
             (fg_p[ut] == TREE_ORANGE_FRUIT) || (fg_p[ut] == TREE_PEACH_S0) || (fg_p[ut] == TREE_PEACH_S1) ||
             (fg_p[ut] == TREE_PEACH_S2) || (fg_p[ut] == TREE_PEACH_NOFRUIT_0) || (fg_p[ut] == TREE_PEACH_NOFRUIT_1) ||
-            (fg_p[ut] == TREE_PEACH_NOFRUIT_2) || (fg_p[ut] == TREE_PEACH_FRUIT) || (fg_p[ut] == TREE_PEAR_S0) ||
-            (fg_p[ut] == TREE_PEAR_S1) || (fg_p[ut] == TREE_PEAR_S2) || (fg_p[ut] == TREE_PEAR_NOFRUIT_0) ||
-            (fg_p[ut] == TREE_PEAR_NOFRUIT_1) || (fg_p[ut] == TREE_PEAR_NOFRUIT_2) || (fg_p[ut] == TREE_PEAR_FRUIT) ||
+            (fg_p[ut] == TREE_PEACH_NOFRUIT_2) || (fg_p[ut] == TREE_PEACH_FRUIT) || (fg_p[ut] == TREE_CHESTNUT_S0 || fg_p[ut] == TREE_PEAR_S0) ||
+            (fg_p[ut] == TREE_CHESTNUT_S1 || fg_p[ut] == TREE_PEAR_S1) || (fg_p[ut] == TREE_CHESTNUT_S2 || fg_p[ut] == TREE_PEAR_S2) || (fg_p[ut] == TREE_CHESTNUT_NOFRUIT_0 || fg_p[ut] == TREE_PEAR_NOFRUIT_0) ||
+            (fg_p[ut] == TREE_CHESTNUT_NOFRUIT_1 || fg_p[ut] == TREE_PEAR_NOFRUIT_1) || (fg_p[ut] == TREE_CHESTNUT_NOFRUIT_2 || fg_p[ut] == TREE_PEAR_NOFRUIT_2) || (fg_p[ut] == TREE_CHESTNUT_FRUIT || fg_p[ut] == TREE_PEAR_FRUIT) ||
             (fg_p[ut] == TREE_CHERRY_S0) || (fg_p[ut] == TREE_CHERRY_S1) || (fg_p[ut] == TREE_CHERRY_S2) ||
             (fg_p[ut] == TREE_CHERRY_NOFRUIT_0) || (fg_p[ut] == TREE_CHERRY_NOFRUIT_1) ||
             (fg_p[ut] == TREE_CHERRY_NOFRUIT_2) || (fg_p[ut] == TREE_CHERRY_FRUIT) || (fg_p[ut] == TREE_PALM_S0) ||

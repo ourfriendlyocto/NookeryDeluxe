@@ -309,7 +309,24 @@ static void aHNW_talk_with_master2(HANIWA_ACTOR* haniwa, GAME* game) {
     if (mDemo_Get_OrderValue(mDemo_ORDER_NPC0, 9) && mMsg_Check_MainNormalContinue(msg_win) == TRUE) {
         int action = -1;
 
+#ifdef TARGET_PC
+        int choice = mChoice_GET_CHOSENUM();
+
+        if (pc_gyroid_menu_has_nickname()) {
+            /* door, message, nickname, go back, never mind */
+            if (choice == mChoice_CHOICE2) {
+                choice = -1;
+                action = aHNW_ACTION_MENU_OPEN_WAIT;
+                haniwa->submenu_type = mSM_OVL_LEDIT;
+            } else if (choice > mChoice_CHOICE2) {
+                choice--;
+            }
+        }
+
+        switch (choice) {
+#else
         switch (mChoice_GET_CHOSENUM()) {
+#endif
             case mChoice_CHOICE0: {
                 action = aHNW_ACTION_ROOF_CHECK;
                 break;
@@ -359,6 +376,13 @@ static void aHNW_menu_open_wait(HANIWA_ACTOR* haniwa, GAME* game) {
                 break;
             }
 
+#ifdef TARGET_PC
+            case mSM_OVL_LEDIT: {
+                mSM_open_submenu_new(submenu, mSM_OVL_LEDIT, mLE_TYPE_GYROID_NAME, 0, pc_gyroid_name_buffer());
+                break;
+            }
+#endif
+
             case mSM_OVL_INVENTORY: {
                 mSM_open_submenu(submenu, mSM_OVL_INVENTORY, mSM_IV_OPEN_HANIWA_ENTRUST, arg1);
                 break;
@@ -384,6 +408,13 @@ static void aHNW_menu_end_wait(HANIWA_ACTOR* haniwa, GAME* game) {
         if (mMsg_CHECK_NOT_SERIES_MAIN_WAIT() == TRUE) {
             aHNW_setupAction(haniwa, game, aHNW_ACTION_TALK_WITH_MASTER);
             switch (haniwa->submenu_type) {
+#ifdef TARGET_PC
+                case mSM_OVL_LEDIT: {
+                    pc_gyroid_name_save(haniwa->house_idx);
+                    break;
+                }
+#endif
+
                 case mSM_OVL_NEEDLEWORK: {
                     Submenu_Item_c* item = submenu->item_p;
                     if (item->item == RSV_NO) {

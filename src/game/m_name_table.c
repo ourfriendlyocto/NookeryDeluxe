@@ -143,7 +143,7 @@ static u8 item1_7_tableNo[] = {
     32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32,
 };
 
-static u8 item1_8_tableNo[] = { 1, 5, 4, 3, 2, 6, 27, 28 };
+static u8 item1_8_tableNo[] = { 1, 5, 4, 3, 2, 6, 27, 28, mNT_ITEM_TYPE_CHESTNUT };
 
 static u8 item1_9_tableNo[] = { 17, 17, 45, 45, 45, 45, 45, 45, 45, 45, 45 };
 
@@ -234,8 +234,8 @@ extern mActor_name_t bg_item_fg_sub(mActor_name_t item, s16 flag) {
                item == TREE_APPLE_FRUIT || item == TREE_ORANGE_NOFRUIT_0 || item == TREE_ORANGE_NOFRUIT_1 ||
                item == TREE_ORANGE_NOFRUIT_2 || item == TREE_ORANGE_FRUIT || item == TREE_PEACH_NOFRUIT_0 ||
                item == TREE_PEACH_NOFRUIT_1 || item == TREE_PEACH_NOFRUIT_2 || item == TREE_PEACH_FRUIT ||
-               item == TREE_PEAR_NOFRUIT_0 || item == TREE_PEAR_NOFRUIT_1 || item == TREE_PEAR_NOFRUIT_2 ||
-               item == TREE_PEAR_FRUIT || item == TREE_CHERRY_NOFRUIT_0 || item == TREE_CHERRY_NOFRUIT_1 ||
+               item == TREE_CHESTNUT_NOFRUIT_0 || item == TREE_PEAR_NOFRUIT_0 || item == TREE_CHESTNUT_NOFRUIT_1 || item == TREE_PEAR_NOFRUIT_1 || item == TREE_CHESTNUT_NOFRUIT_2 || item == TREE_PEAR_NOFRUIT_2 ||
+               item == TREE_CHESTNUT_FRUIT || item == TREE_PEAR_FRUIT || item == TREE_CHERRY_NOFRUIT_0 || item == TREE_CHERRY_NOFRUIT_1 ||
                item == TREE_CHERRY_NOFRUIT_2 || item == TREE_CHERRY_FRUIT || item == TREE_PALM_NOFRUIT_0 ||
                item == TREE_PALM_NOFRUIT_1 || item == TREE_PALM_NOFRUIT_2 || item == TREE_PALM_FRUIT ||
                item == TREE_BEES || item == TREE_FTR || item == TREE_LIGHTS || item == TREE_PRESENT ||
@@ -244,17 +244,17 @@ extern mActor_name_t bg_item_fg_sub(mActor_name_t item, s16 flag) {
                item == GOLD_TREE_BEES) {
         stump = cnvfg[mNT_TREE_SIZE_FULL][tree_type];
     } else if (item == TREE_S2 || item == TREE_APPLE_S2 || item == TREE_ORANGE_S2 || item == TREE_PEACH_S2 ||
-               item == TREE_PEAR_S2 || item == TREE_CHERRY_S2 || item == TREE_1000BELLS_S2 ||
+               item == TREE_CHESTNUT_S2 || item == TREE_PEAR_S2 || item == TREE_CHERRY_S2 || item == TREE_1000BELLS_S2 ||
                item == TREE_10000BELLS_S2 || item == TREE_30000BELLS_S2 || item == TREE_100BELLS_S2 ||
                item == TREE_PALM_S2 || item == CEDAR_TREE_S2 || item == GOLD_TREE_S2) {
         stump = cnvfg[mNT_TREE_SIZE_S2][tree_type];
     } else if (item == TREE_S1 || item == TREE_APPLE_S1 || item == TREE_ORANGE_S1 || item == TREE_PEACH_S1 ||
-               item == TREE_PEAR_S1 || item == TREE_CHERRY_S1 || item == TREE_1000BELLS_S1 ||
+               item == TREE_CHESTNUT_S1 || item == TREE_PEAR_S1 || item == TREE_CHERRY_S1 || item == TREE_1000BELLS_S1 ||
                item == TREE_10000BELLS_S1 || item == TREE_30000BELLS_S1 || item == TREE_100BELLS_S1 ||
                item == TREE_PALM_S1 || item == CEDAR_TREE_S1 || item == GOLD_TREE_S1) {
         stump = cnvfg[mNT_TREE_SIZE_S1][tree_type];
     } else if (item == TREE_S0 || item == TREE_APPLE_S0 || item == TREE_ORANGE_S0 || item == TREE_PEACH_S0 ||
-               item == TREE_PEAR_S0 || item == TREE_CHERRY_S0 || item == TREE_1000BELLS_S0 ||
+               item == TREE_CHESTNUT_S0 || item == TREE_PEAR_S0 || item == TREE_CHERRY_S0 || item == TREE_1000BELLS_S0 ||
                item == TREE_10000BELLS_S0 || item == TREE_30000BELLS_S0 || item == TREE_100BELLS_S0 ||
                item == TREE_PALM_S0 || item == CEDAR_TREE_S0 || item == GOLD_TREE_S0) {
         stump = cnvfg[mNT_TREE_SIZE_S0][tree_type];
@@ -287,9 +287,16 @@ extern mActor_name_t bg_item_fg_sub_tree_grow(mActor_name_t item, int past_days,
     int idx;
     int i;
 
+    if (IS_ITEM_CHESTNUT_TREE(item)) {
+        /* They grow just like the other fruit trees */
+        const int to_pear = TREE_CHESTNUT_SAPLING - TREE_PEAR_SAPLING;
+
+        return bg_item_fg_sub_tree_grow(item - to_pear, past_days, check_plant) + to_pear;
+    }
+
     if ((item >= TREE_SAPLING && item <= TREE_30000BELLS) ||
         (item >= TREE_100BELLS_SAPLING && item <= TREE_PALM_FRUIT) ||
-        (item >= CEDAR_TREE_SAPLING && item <= CEDAR_TREE) || (item >= GOLD_TREE_SAPLING && item <= GOLD_TREE)) {
+        (item >= CEDAR_TREE_SAPLING && item <= CEDAR_TREE) || (item >= GOLD_TREE_SAPLING && item <= GOLD_TREE) || IS_ITEM_CHESTNUT_TREE(item)) {
         if (item >= TREE_PALM_SAPLING && item <= TREE_PALM_FRUIT) {
             idx = item - 0x0813;
         } else if (item >= CEDAR_TREE_SAPLING && item <= CEDAR_TREE) {

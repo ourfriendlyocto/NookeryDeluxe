@@ -30,7 +30,13 @@ static void famicom_emu_initial_common_data() {
 }
 
 static void decide_fruit(mActor_name_t* fruit_p) {
+#ifdef TARGET_PC
+    int fruit = RANDOM(mAGrw_FRUIT_NUM + 1);
+
+    *fruit_p = fruit == mAGrw_FRUIT_NUM ? ITM_FOOD_CHESTNUT : (ITM_FOOD_START | fruit);
+#else
     *fruit_p = RANDOM(mAGrw_FRUIT_NUM) | ITM_FOOD_START;
+#endif
 }
 
 static void decide_fish_location(u8* location) {
@@ -128,7 +134,8 @@ static void mSDI_PullTreeUT(mActor_name_t* item_p) {
 
     if ((item >= TREE_SAPLING && item <= TREE_30000BELLS) ||
         (item >= TREE_100BELLS_SAPLING && item <= TREE_PALM_FRUIT) ||
-        (item >= CEDAR_TREE_SAPLING && item <= CEDAR_TREE) || (item >= GOLD_TREE_SAPLING && item <= GOLD_TREE)) {
+        (item >= CEDAR_TREE_SAPLING && item <= CEDAR_TREE) || (item >= GOLD_TREE_SAPLING && item <= GOLD_TREE) ||
+        IS_ITEM_CHESTNUT_TREE(item)) {
         *item_p = EMPTY_NO;
     }
 }

@@ -1,5 +1,6 @@
 #ifdef TARGET_PC
 #include "pc_statue_ask.h"
+#include "pc_extra_msg.h"
 #endif
 
 enum aNSC_action {
@@ -1068,11 +1069,22 @@ static void aNSC_set_player_angle() {
                                                           mPlayer_FORCE_POSITION_ANGLE_ROTY);
 }
 
+static void aNSC_set_item_msg_num(ACTOR* actorx, int msg_no) {
+#ifdef TARGET_PC
+#ifndef aNSC_MAMEDANUKI
+    pc_extra_msg_shop_item(msg_no, ((NPC_SHOP_COMMON_ACTOR*)actorx)->sell_item, TRUE);
+#else
+    pc_extra_msg_shop_item(msg_no, ((NPC_SHOP_COMMON_ACTOR*)actorx)->sell_item, FALSE);
+#endif
+#endif
+    mDemo_Set_msg_num(msg_no);
+}
+
 static void aNSC_set_talk_info_show_item(ACTOR* actorx) {
     aNSC_set_item_str(actorx);
     aNSC_set_player_angle();
     mDemo_Set_camera(CAMERA2_PROCESS_NORMAL);
-    mDemo_Set_msg_num(aNSC_get_msg_no(aNSC_MSG_SHOW_ITEM));
+    aNSC_set_item_msg_num(actorx, aNSC_get_msg_no(aNSC_MSG_SHOW_ITEM));
 }
 
 static void aNSC_set_talk_info_show_cloth(ACTOR* actorx) {
@@ -1080,9 +1092,9 @@ static void aNSC_set_talk_info_show_cloth(ACTOR* actorx) {
     aNSC_set_player_angle();
     mDemo_Set_camera(CAMERA2_PROCESS_NUM);
 #ifndef aNSC_MAMEDANUKI
-    mDemo_Set_msg_num(aNSC_get_msg_no(aNSC_MSG_SHOW_CLOTH));
+    aNSC_set_item_msg_num(actorx, aNSC_get_msg_no(aNSC_MSG_SHOW_CLOTH));
 #else
-    mDemo_Set_msg_num(aNSC_get_msg_no(aNSC_ACTION_WAIT));
+    aNSC_set_item_msg_num(actorx, aNSC_get_msg_no(aNSC_ACTION_WAIT));
 #endif
 }
 
@@ -1115,7 +1127,7 @@ static void aNSC_set_talk_info_sell_item(ACTOR* actorx) {
     }
 
     mDemo_Set_camera(camera_type);
-    mDemo_Set_msg_num(aNSC_get_msg_no(msg_no));
+    aNSC_set_item_msg_num(actorx, aNSC_get_msg_no(msg_no));
 }
 
 static void aNSC_set_talk_info_message_ctrl(ACTOR* actorx) {

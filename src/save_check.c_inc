@@ -65,7 +65,7 @@ static int sChk_cloth_sub(mActor_name_t item) {
 static int sChk_fruit_sub(mActor_name_t item) {
     int res = FALSE;
 
-    if (item < ITM_FOOD_APPLE || item > ITM_FOOD_ORANGE) {
+    if ((item < ITM_FOOD_APPLE || item > ITM_FOOD_ORANGE) && item != ITM_FOOD_CHESTNUT) {
         mFRm_ERRORLINE(288);
         res = TRUE;
     }
