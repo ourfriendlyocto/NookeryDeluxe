@@ -2432,9 +2432,14 @@ static void mFI_ClearHoleBlock_sub(mActor_name_t* fg_items_p) {
     }
 
     for (i = 0; i < UT_TOTAL_NUM; i++) {
+#ifndef TARGET_PC
         if (*fg_items_p >= HOLE_START && *fg_items_p <= HOLE_END) {
             fg_items_p[0] = EMPTY_NO;
         } else if (*fg_items_p == HOLE_SHINE) {
+#else
+        /* Holes stay until someone fills them. Only the one left by the glowing spot closes on its own. */
+        if (*fg_items_p == HOLE_SHINE) {
+#endif
             fg_items_p[0] = EMPTY_NO;
         }
 
