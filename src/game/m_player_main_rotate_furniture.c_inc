@@ -91,9 +91,9 @@ static void Player_actor_BGcheck_rotate_furniture(ACTOR* actor) {
 static void Player_actor_request_proc_index_fromRotate_furniture(ACTOR* actor, GAME* game) {
     PLAYER_ACTOR* player = (PLAYER_ACTOR*)actor;
 
-    if (Common_Get(clip).my_room_clip != NULL) {
+    if (Common_Get(clip).my_room_clip != NULL || Common_Get(field_type) == mFI_FIELDTYPE2_FG) {
         int ftr_no = player->main_data.rotate_furniture.ftr_no;
-        int judge = Common_Get(clip).my_room_clip->judge_player_action_proc(NULL, NULL, ftr_no);
+        int judge = Player_actor_judge_furniture_action(NULL, NULL, ftr_no);
 
         if (judge != player->main_data.rotate_furniture.rotate_type) {
             int index = Player_actor_Get_Index_fromAngle(actor->world.angle.y);

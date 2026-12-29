@@ -18,6 +18,7 @@ typedef void (*mPlayer_DRAW_BEFORE_PROC)(ACTOR*, GAME*, cKF_SkeletonInfo_R_c*, G
 
 #ifdef TARGET_PC
 static void pcKick_pose(ACTOR* actorx, int joint_no, s_xyz* rot);
+static int pcPickup_leaf_waits(ACTOR* actorx);
 #endif
 
 static int Player_actor_draw_Before(GAME* game, cKF_SkeletonInfo_R_c* kf, int joint_no, Gfx** gfx_pp, u8* work_flag,
@@ -326,6 +327,11 @@ static void Player_actor_draw_Normal(ACTOR* actorx, GAME* game) {
             if (player->main_data.pickup.signboard_flag == FALSE) {
                 item = player->main_data.pickup.item;
                 item_scale = player->main_data.pickup.scale;
+#ifdef TARGET_PC
+                if (pcPickup_leaf_waits(actorx)) {
+                    item_scale = 0.0f;
+                }
+#endif
                 item_pos_p = &player->main_data.pickup.item_pos;
             }
         } else if (mPlib_get_player_actor_main_index(game) == mPlayer_INDEX_PICKUP_JUMP) {

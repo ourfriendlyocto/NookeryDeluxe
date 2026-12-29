@@ -1,0 +1,449 @@
+/*
+ * Furniture outside.
+ *
+ * Pieces near the player are the same furniture actors that a room has, so that lamps, clocks, gyroids, fish tanks and
+ * the like work as they do indoors. There is no room actor outside. Its place is taken by l_outdoor_room, which holds
+ * what the pieces ask a room for, and which the rest of the game only gets to see while a piece is being moved or
+ * drawn: many places take the existence of a room as the sign for being indoors.
+ *
+ * Which piece stands where is up to pc_outdoor_ftr.c. The room actor sets up all of this file's tables again when the
+ * player goes indoors, and aMR_OutdoorInit does so when the player comes outside.
+ */
+
+#define aMR_OUTDOOR_FTR_NUM 80 /* the most that are awake at the same time */
+
+static MY_ROOM_ACTOR l_outdoor_room;
+static FTR_ACTOR l_outdoor_ftr[aMR_OUTDOOR_FTR_NUM];
+static u8 l_outdoor_used[aMR_OUTDOOR_FTR_NUM];
+static ATTRIBUTE_ALIGN(32) u8 l_outdoor_bank[aMR_OUTDOOR_FTR_NUM][aMR_FTR_BANK_SIZE];
+
+static void aMR_OutdoorFamicomMove(FTR_ACTOR* ftr_actor, ACTOR* my_room_actor, GAME* game, int rom_no,
+                                   int agb_rom_no) {
+}
+
+static int aMR_OutdoorActive(void) {
+    return l_aMR_work.ftr_actor_list == l_outdoor_ftr;
+}
+
+/* The room is only there between these two. */
+static void aMR_OutdoorEnter(void) {
+    aMR_CLIP = &l_outdoor_room.clip;
+}
+
+static void aMR_OutdoorLeave(void) {
+    aMR_CLIP = NULL;
+}
+
+extern void aMR_OutdoorInit(void) {
+    ACTOR* actorx = &l_outdoor_room.actor_class;
+    int i;
+
+    bzero(&l_outdoor_room, sizeof(l_outdoor_room));
+    bzero(l_outdoor_ftr, sizeof(l_outdoor_ftr));
+    bzero(l_outdoor_used, sizeof(l_outdoor_used));
+
+    l_aMR_work.ftr_actor_list = l_outdoor_ftr;
+    l_aMR_work.used_list = l_outdoor_used;
+    l_aMR_work.list_size = aMR_OUTDOOR_FTR_NUM;
+    aMR_InitFurnitureBankTable();
+    for (i = 0; i < aMR_FTR_BANK_NUM; i++) {
+        l_bank_address_table[i] = i < aMR_OUTDOOR_FTR_NUM ? l_outdoor_bank[i] : NULL;
+    }
+
+    aMR_SetClip(actorx);
+    l_outdoor_room.clip.famicom_emu_common_move_proc = &aMR_OutdoorFamicomMove;
+    l_outdoor_room.parent_ftr.ftrID = -1;
+    aMR_InitHaniwaOnTable(actorx);
+    aMR_SetMelodyData(l_outdoor_room.melody);
+    aMR_InitDummyKeyAnime(NULL, actorx);
+    aMR_OutdoorLeave();
+}
+
+extern int aMR_IsOutdoorFurniture(mActor_name_t item) {
+    aFTR_PROFILE* profile;
+
+    if (!ITEM_IS_FTR(item) || ITEM_IS_MYMANNIQUIN(item) || ITEM_IS_MYUMBRELLA(item)) {
+        return FALSE;
+    }
+
+    profile = aMR_GetFurnitureProfile(mRmTp_FtrItemNo2FtrIdx(item));
+    return profile != NULL && (profile->opaque0 != NULL || profile->opaque1 != NULL || profile->translucent0 != NULL ||
+                               profile->translucent1 != NULL || profile->rig != NULL ||
+                               (profile->vtable != NULL && profile->vtable->draw_proc != NULL));
+}
+
+extern f32 aMR_GetFurnitureHeight(mActor_name_t item) {
+    aFTR_PROFILE* profile = aMR_GetFurnitureProfile(mRmTp_FtrItemNo2FtrIdx(item));
+
+    return profile != NULL ? profile->height : 0.0f;
+}
+
+extern int aMR_OutdoorTiles(mActor_name_t item, int ofs[4][2]) {
+    aFTR_PROFILE* profile = aMR_GetFurnitureProfile(mRmTp_FtrItemNo2FtrIdx(item));
+    int shape = profile != NULL ? profile->shape : aFTR_SHAPE_TYPEA;
+
+    if (shape == aFTR_SHAPE_TYPEB_0) {
+        shape = l_typeB0_table[FTR_GET_ROTATION(item)];
+    }
+
+    ofs[0][0] = ofs[0][1] = 0;
+    ofs[1][0] = ofs[1][1] = 0;
+    switch (shape) {
+        case aFTR_SHAPE_TYPEB_0:
+            ofs[1][0] = 1;
+            return 2;
+        case aFTR_SHAPE_TYPEB_90:
+            ofs[1][1] = -1;
+            return 2;
+        case aFTR_SHAPE_TYPEB_180:
+            ofs[1][0] = -1;
+            return 2;
+        case aFTR_SHAPE_TYPEB_270:
+            ofs[1][1] = 1;
+            return 2;
+        case aFTR_SHAPE_TYPEC:
+            ofs[1][0] = 1;
+            ofs[2][0] = 0;
+            ofs[2][1] = 1;
+            ofs[3][0] = 1;
+            ofs[3][1] = 1;
+            return 4;
+    }
+    return 1;
+}
+
+static FTR_ACTOR* aMR_OutdoorFtr(int id) {
+    return aMR_OutdoorActive() && id >= 0 && id < aMR_OUTDOOR_FTR_NUM && l_outdoor_used[id] ? &l_outdoor_ftr[id]
+                                                                                            : NULL;
+}
+
+/* Where the model stands, from the middle of the piece's first tile. */
+static void aMR_OutdoorPosition(FTR_ACTOR* ftr_actor, xyz_t* dst, const xyz_t* tile_pos) {
+    *dst = *tile_pos;
+    if (ftr_actor->shape_type == aFTR_SHAPE_TYPEC) {
+        dst->x += mFI_UT_WORLDSIZE_HALF_X_F;
+        dst->z += mFI_UT_WORLDSIZE_HALF_Z_F;
+    }
+}
+
+extern int aMR_OutdoorMake(mActor_name_t item, const xyz_t* tile_pos, int switch_on, int appear) {
+    u16 ftr_no = mRmTp_FtrItemNo2FtrIdx(item);
+    aFTR_PROFILE* profile = aMR_GetFurnitureProfile(ftr_no);
+    FTR_ACTOR* ftr_actor;
+    int id;
+
+    if (!aMR_OutdoorActive() || profile == NULL) {
+        return -1;
+    }
+    id = aMR_SearchFreeFurnitureActorNumber();
+    if (id == -1) {
+        return -1;
+    }
+
+    aMR_OutdoorEnter();
+    if (!aMR_GetFurnitureBank2(ftr_no, gamePT, item)) {
+        aMR_OutdoorLeave();
+        return -1;
+    }
+
+    ftr_actor = &l_outdoor_ftr[id];
+    bzero(ftr_actor, sizeof(FTR_ACTOR));
+    l_outdoor_used[id] = TRUE;
+    ftr_actor->id = id;
+    ftr_actor->name = ftr_no;
+    ftr_actor->ctr_type = aFTR_CTR_TYPE_GAME_PLAY;
+    ftr_actor->layer = mCoBG_LAYER0;
+    ftr_actor->angle_y = aMR_angle_table[FTR_GET_ROTATION(item)];
+    ftr_actor->angle_y_target = ftr_actor->angle_y;
+    ftr_actor->s_angle_y = RAD2SHORT_ANGLE2(DEG2RAD(ftr_actor->angle_y));
+    ftr_actor->state = appear ? aFTR_STATE_BIRTH : aFTR_STATE_STOP;
+    aMR_SetFurnitureType(ftr_actor, FTR_GET_ROTATION(item));
+    aMR_SetFirstScale(ftr_actor);
+    aMR_OutdoorPosition(ftr_actor, &ftr_actor->position, tile_pos);
+    ftr_actor->last_position = ftr_actor->position;
+    ftr_actor->collision_scale = 1.0f;
+    ftr_actor->move_bg_idx = -1;
+    ftr_actor->haniwa_step = -1;
+    ftr_actor->switch_bit = switch_on != 0;
+    if (aFTR_CHECK_INTERACTION(profile->interaction_type, aFTR_INTERACTION_TYPE_HANIWA)) {
+        ftr_actor->dynamic_work_s[3] = appear;
+    }
+    aMR_SystemAnimeCt_UniqueCt(ftr_actor, profile);
+    aMR_MakeFurnitureCollisionData(ftr_actor->edge_collision, ftr_actor);
+    aMR_OutdoorLeave();
+    return id;
+}
+
+static void aMR_OutdoorDelete(FTR_ACTOR* ftr_actor) {
+    aFTR_PROFILE* profile = aMR_GetFurnitureProfile(ftr_actor->name);
+
+    if (profile->vtable != NULL && profile->vtable->dt_proc != NULL) {
+        profile->vtable->dt_proc(ftr_actor, aMR_FtrNo2BankAddress(ftr_actor->name));
+    }
+    l_outdoor_used[ftr_actor->id] = FALSE;
+    aMR_DeleteFurnitureBank(ftr_actor->name);
+}
+
+extern void aMR_OutdoorRemove(int id) {
+    FTR_ACTOR* ftr_actor = aMR_OutdoorFtr(id);
+
+    if (ftr_actor != NULL) {
+        aMR_OutdoorEnter();
+        aMR_OutdoorDelete(ftr_actor);
+        aMR_OutdoorLeave();
+    }
+}
+
+/* Shrink away with a puff of dust, as when picking it up indoors. The piece is gone afterwards. */
+extern void aMR_OutdoorPickUp(int id) {
+    FTR_ACTOR* ftr_actor = aMR_OutdoorFtr(id);
+
+    if (ftr_actor != NULL) {
+        ftr_actor->state = aFTR_STATE_BYE;
+        ftr_actor->dust_timer_f = 0.0f;
+    }
+}
+
+extern int aMR_OutdoorIsBusy(int id) {
+    FTR_ACTOR* ftr_actor = aMR_OutdoorFtr(id);
+
+    return ftr_actor != NULL && ftr_actor->state != aFTR_STATE_STOP;
+}
+
+/* Turns to the item's direction, step quarter turns to the left. */
+extern void aMR_OutdoorTurn(int id, mActor_name_t item, int step) {
+    FTR_ACTOR* ftr_actor = aMR_OutdoorFtr(id);
+
+    if (ftr_actor != NULL) {
+        aMR_SetFurnitureType(ftr_actor, FTR_GET_ROTATION(item));
+        ftr_actor->angle_y_target = aMR_angle_table[FTR_GET_ROTATION(item)];
+        ftr_actor->angle_y = ftr_actor->angle_y_target - 90.0f * (f32)step;
+        ftr_actor->state = step > 0 ? aFTR_STATE_LROTATE : aFTR_STATE_RROTATE;
+    }
+}
+
+/* Slides one tile over, with the movement that pushing or pulling has indoors. The direction is an aMR_DIRECT_*. */
+extern void aMR_OutdoorSlide(int id, const xyz_t* tile_pos, int direct, int pull) {
+    FTR_ACTOR* ftr_actor = aMR_OutdoorFtr(id);
+    cKF_SkeletonInfo_R_c* keyframe = &l_outdoor_room.keyframe;
+    aMR_contact_info_c contact = l_cntInf_default;
+    f32 normal[2];
+
+    if (ftr_actor == NULL) {
+        return;
+    }
+
+    /* The side that the player is touching looks towards the player */
+    normal[0] = pull ? norm_table[direct].x : -norm_table[direct].x;
+    normal[1] = pull ? norm_table[direct].z : -norm_table[direct].z;
+    contact.normal_p = normal;
+    aMR_OutdoorPosition(ftr_actor, &ftr_actor->target_position, tile_pos);
+    if (pull) {
+        aMR_SetPullMoveAnime(ftr_actor, gamePT, &l_outdoor_room, &contact);
+    } else {
+        aMR_SetPushMoveAnime(ftr_actor, gamePT, &l_outdoor_room, &contact);
+    }
+    keyframe->frame_control.speed = 0.5f;
+    ftr_actor->state = pull ? aFTR_STATE_PULL : aFTR_STATE_PUSH;
+}
+
+/* Pieces that do something when used, rather than just standing there. */
+extern int aMR_OutdoorHasSwitch(mActor_name_t item) {
+    u16 ftr_no = mRmTp_FtrItemNo2FtrIdx(item);
+    aFTR_PROFILE* profile = aMR_GetFurnitureProfile(ftr_no);
+
+    return profile != NULL &&
+           (aFTR_CHECK_INTERACTION(profile->interaction_type, aFTR_INTERACTION_TYPE_HANIWA) ||
+            aFTR_CHECK_INTERACTION(profile->interaction_type, aFTR_INTERACTION_TYPE_TOGGLE) ||
+            aFTR_CHECK_INTERACTION(profile->interaction_type, aFTR_INTERACTION_TYPE_START_DISABLED));
+}
+
+/* On or off when it has just been put down */
+extern int aMR_OutdoorFirstSwitch(mActor_name_t item) {
+    aFTR_PROFILE* profile = aMR_GetFurnitureProfile(mRmTp_FtrItemNo2FtrIdx(item));
+
+    return profile != NULL && !aFTR_CHECK_INTERACTION(profile->interaction_type, aFTR_INTERACTION_TYPE_TOGGLE) &&
+           !aFTR_CHECK_INTERACTION(profile->interaction_type, aFTR_INTERACTION_TYPE_START_DISABLED) &&
+           !aFTR_CHECK_INTERACTION(profile->interaction_type, aFTR_INTERACTION_TYPE_MUSIC_DISK) &&
+           !aFTR_CHECK_INTERACTION(profile->interaction_type, aFTR_INTERACTION_TYPE_RADIO_AEROBICS);
+}
+
+extern void aMR_OutdoorSetSwitch(int id, int on) {
+    FTR_ACTOR* ftr_actor = aMR_OutdoorFtr(id);
+    aFTR_PROFILE* profile;
+
+    if (ftr_actor != NULL && ftr_actor->switch_bit != on) {
+        ftr_actor->switch_bit = on;
+        ftr_actor->switch_changed_flag = TRUE;
+        profile = aMR_GetFurnitureProfile(ftr_actor->name);
+        if (aFTR_CHECK_INTERACTION(profile->interaction_type, aFTR_INTERACTION_TYPE_TOGGLE)) {
+            sAdo_OngenTrgStart(on ? NA_SE_LIGHT_ON : NA_SE_LIGHT_OFF, &ftr_actor->position);
+        }
+    }
+}
+
+static void aMR_OutdoorSlideMove(FTR_ACTOR* ftr_actor) {
+    cKF_SkeletonInfo_R_c* keyframe = &l_outdoor_room.keyframe;
+    xyz_t scale = { 0.01f, 0.01f, 0.01f };
+    f32 speed = keyframe->frame_control.speed;
+    int state = cKF_SkeletonInfo_R_play(keyframe);
+
+    cKF_SkeletonInfo_R_AnimationMove_base(&ftr_actor->position, NULL, &scale, l_outdoor_room.move_angle, keyframe);
+    if (state == cKF_STATE_STOPPED) {
+        if (speed == 0.0f) {
+            ftr_actor->position = ftr_actor->target_position;
+            ftr_actor->state = aFTR_STATE_STOP;
+            keyframe->frame_control.speed = 0.5f;
+            cKF_SkeletonInfo_R_AnimationMove_dt(keyframe);
+        } else {
+            keyframe->frame_control.speed = 0.0f;
+        }
+    }
+}
+
+static void aMR_OutdoorByeMove(FTR_ACTOR* ftr_actor, GAME* game) {
+    f32 dt = (f32)game->graph->dt_num_60fps_frames;
+
+    if (ftr_actor->dust_timer_f == 0.0f && eEC_CLIP != NULL) {
+        xyz_t center;
+
+        aMR_GetFtrShapeCenter(&center, ftr_actor);
+        eEC_CLIP->effect_make_proc(eEC_EFFECT_DUST, center, 2, 0, game, RSV_NO, 0, 4);
+    }
+    ftr_actor->dust_timer_f += dt;
+    ftr_actor->scale.x -= dt / 12.0f;
+    if (ftr_actor->scale.x < 0.25f) {
+        ftr_actor->scale.x = 0.0f;
+    }
+    ftr_actor->scale.y = ftr_actor->scale.x;
+    ftr_actor->scale.z = ftr_actor->scale.x;
+}
+
+extern void aMR_OutdoorMove(GAME* game) {
+    ACTOR* actorx = &l_outdoor_room.actor_class;
+    int tex_anim_ticks;
+    int i;
+
+    if (!aMR_OutdoorActive()) {
+        return;
+    }
+
+    tex_anim_ticks = graph_dt_60hz_ticks(game, &l_outdoor_room.tex_animation_accum);
+    aMR_OutdoorEnter();
+    aMR_MakeClockInfo(&l_outdoor_room, game);
+
+    for (i = 0; i < aMR_OUTDOOR_FTR_NUM; i++) {
+        FTR_ACTOR* ftr_actor = &l_outdoor_ftr[i];
+        aFTR_PROFILE* profile;
+
+        if (!l_outdoor_used[i]) {
+            continue;
+        }
+        profile = aMR_GetFurnitureProfile(ftr_actor->name);
+        ftr_actor->texture_scroll_frame += (f32)game->graph->dt_num_60fps_frames;
+        aMR_MakeFurnitureCollisionData(ftr_actor->edge_collision, ftr_actor);
+
+        switch (ftr_actor->state) {
+            case aFTR_STATE_BIRTH:
+                aMR_FtrBirth(ftr_actor, game, &l_outdoor_room);
+                break;
+            case aFTR_STATE_PUSH:
+            case aFTR_STATE_PULL:
+                aMR_OutdoorSlideMove(ftr_actor);
+                break;
+            case aFTR_STATE_LROTATE:
+            case aFTR_STATE_RROTATE: {
+                f32 target = ftr_actor->angle_y_target;
+                f32 left = ABS(ftr_actor->angle_y - target);
+                f32 amount = 9.0f * (f32)game->graph->dt_num_60fps_frames;
+
+                if (left <= amount) {
+                    ftr_actor->angle_y = target;
+                    ftr_actor->state = aFTR_STATE_STOP;
+                } else {
+                    ftr_actor->angle_y += ftr_actor->angle_y < target ? amount : -amount;
+                }
+                break;
+            }
+            case aFTR_STATE_BYE:
+                aMR_OutdoorByeMove(ftr_actor, game);
+                if (ftr_actor->scale.x == 0.0f) {
+                    aMR_OutdoorDelete(ftr_actor);
+                    continue;
+                }
+                break;
+        }
+
+        ftr_actor->s_angle_y = RAD2SHORT_ANGLE2(DEG2RAD(ftr_actor->angle_y));
+        if (profile->rig != NULL) {
+            cKF_SkeletonInfo_R_play(&ftr_actor->keyframe);
+            ftr_actor->keyframe.frame_control.speed = 0.5f;
+        }
+        if (profile->tex_anim != NULL) {
+            int tick;
+
+            for (tick = 0; tick < tex_anim_ticks; tick++) {
+                ftr_actor->tex_animation.frame++;
+                if (ftr_actor->tex_animation.frame >= profile->tex_anim->animation_count ||
+                    ftr_actor->tex_animation.frame < 0) {
+                    ftr_actor->tex_animation.frame = 0;
+                }
+            }
+        }
+        if (ftr_actor->state != aFTR_STATE_BYE && profile->vtable != NULL && profile->vtable->move_proc != NULL) {
+            profile->vtable->move_proc(ftr_actor, actorx, game, aMR_FtrNo2BankAddress(ftr_actor->name));
+        }
+        ftr_actor->last_position = ftr_actor->position;
+        ftr_actor->switch_changed_flag = FALSE;
+    }
+    aMR_OutdoorLeave();
+}
+
+static void aMR_SetOutdoorDrawMode(GRAPH* graph, int alpha_edge, int adjust_mode) {
+    OPEN_DISP(graph);
+
+    gDPSetTexEdgeAlpha(NEXT_POLY_OPA_DISP, alpha_edge);
+    gDPSetTexEdgeAlpha(NEXT_POLY_XLU_DISP, alpha_edge);
+    gDPSetTextureAdjustMode(NEXT_POLY_OPA_DISP, adjust_mode);
+    gDPSetTextureAdjustMode(NEXT_POLY_XLU_DISP, adjust_mode);
+
+    CLOSE_DISP(graph);
+}
+
+extern void aMR_OutdoorDraw(GAME_PLAY* play, int id) {
+    FTR_ACTOR* ftr_actor = aMR_OutdoorFtr(id);
+    GRAPH* graph = play->game.graph;
+
+    if (ftr_actor == NULL) {
+        return;
+    }
+    aMR_OutdoorEnter();
+    aMR_SetOutdoorDrawMode(graph, aMR_GetAlphaEdge(ftr_actor->name),
+                           aMR_DrawDolphinMode(ftr_actor->name) ? G_TA_DOLPHIN : G_TA_N64);
+    aMR_DrawOneFurniture(ftr_actor, &l_outdoor_room.actor_class, &play->game, FALSE);
+    aMR_SetOutdoorDrawMode(graph, 127, G_TA_N64);
+    aMR_OutdoorLeave();
+}
+
+/* Pieces on their way out no longer belong to a tile. */
+extern void aMR_OutdoorDrawLeaving(GAME_PLAY* play) {
+    int i;
+
+    for (i = 0; aMR_OutdoorActive() && i < aMR_OUTDOOR_FTR_NUM; i++) {
+        if (l_outdoor_used[i] && l_outdoor_ftr[i].state == aFTR_STATE_BYE) {
+            aMR_OutdoorDraw(play, i);
+        }
+    }
+}
+
+extern void aMR_OutdoorSlideSound(const xyz_t* pos) {
+    xyz_t p = *pos;
+
+    sAdo_FloorTrgStart(0, &p);
+}
+
+extern void aMR_OutdoorRefuse(ACTOR* player_actorx) {
+    if (eEC_CLIP != NULL) {
+        eEC_CLIP->effect_make_proc(eEC_EFFECT_BUBU, player_actorx->world.position, 2, 0, gamePT, RSV_NO, 0, 0);
+    }
+}

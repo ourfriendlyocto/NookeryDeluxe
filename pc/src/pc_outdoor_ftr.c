@@ -21,6 +21,7 @@
 #include "m_skin_matrix.h"
 
 #include "pc_platform.h"
+#include "pc_shortcuts.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -31,8 +32,13 @@
 #include <direct.h>
 #endif
 
+/* m_tag_ovl.c */
+extern int mTG_outdoor_ftr_ground_ok(const xyz_t* pos_p);
+extern int mTG_outdoor_ftr_wall_between(const xyz_t* from_p, const xyz_t* to_p);
+
 #define TILE_NUM (FG_BLOCK_Z_NUM * FG_BLOCK_X_NUM * UT_TOTAL_NUM)
 #define LAYER_NUM 2 /* ground, and on top of furniture (reserved: kept in the file, not used yet) */
+#define FILE_LAYER_SWITCH 2 /* in the file only: what has been switched on or off */
 
 typedef enum {
     SHOW_ALL,   /* normal play */
@@ -48,10 +54,46 @@ static show_state l_show = SHOW_ALL;
 static int l_intro_bx;
 static int l_intro_bz;
 
-static int l_turn_tile = -1;
-static s16 l_turn_from;
-static f32 l_turn_time;
-#define TURN_FRAMES 12.0f
+/* The other tiles of larger pieces: the piece's own tile plus one. They are RSV_NO in the grid. */
+static u16 l_part[TILE_NUM];
+/* The piece in the world, plus one, while it is awake. See ac_my_room_outdoor.c_inc. */
+static u8 l_actor[TILE_NUM];
+/* Switched on, as saved. */
+static u8 l_switch[TILE_NUM];
+static int l_own_write;       /* this file is writing to the grid */
+static int l_sliding_tile = -1; /* a piece being pushed or pulled blocks nobody until it has arrived */
+
+typedef enum {
+    HOLD_NONE,
+    HOLD_WAIT,       /* hands on the piece */
+    HOLD_READY_PUSH, /* leaning in, or out */
+    HOLD_READY_PULL,
+    HOLD_PUSH, /* the player has yet to start */
+    HOLD_PULL,
+    HOLD_SLIDE, /* both are on their way */
+    HOLD_TURN_LEFT,
+    HOLD_TURN_RIGHT,
+    HOLD_RELEASE,
+} hold_state;
+
+static struct {
+    hold_state state;
+    int tile;      /* the piece */
+    int dir;       /* where the player looks, aMR_DIRECT_* */
+    f32 time;      /* since A went down */
+    f32 ready;     /* how long the stick has been held */
+    int tap;       /* nothing has happened yet, so letting go is a tap */
+    int refused;   /* it did not move, wait for the stick to come back */
+    int turned;    /* the same after turning */
+    int started;   /* the player's own state has changed */
+    f32 waiting;   /* for that */
+    xyz_t pos;     /* where the player stands */
+} l_hold;
+
+#define HOLD_TAP_FRAMES 14.0f
+#define HOLD_MOVE_FRAMES 16.0f
+
+static const int l_dir_tile[4][2] = { { 0, -1 }, { -1, 0 }, { 0, 1 }, { 1, 0 } };
 
 /* --- Tiles --- */
 
@@ -66,6 +108,19 @@ static int tile_index(const mActor_name_t* fg_p) {
         return -1;
     }
     return (int)(fg_p - grid);
+}
+
+/* The tile this many steps east and south, or -1 */
+static int tile_offset(int tile, int dx, int dz) {
+    int block = tile / UT_TOTAL_NUM;
+    int unit = tile % UT_TOTAL_NUM;
+    int x = block % FG_BLOCK_X_NUM * UT_X_NUM + unit % UT_X_NUM + dx;
+    int z = block / FG_BLOCK_X_NUM * UT_Z_NUM + unit / UT_X_NUM + dz;
+
+    if (x < 0 || z < 0 || x >= FG_BLOCK_X_NUM * UT_X_NUM || z >= FG_BLOCK_Z_NUM * UT_Z_NUM) {
+        return -1;
+    }
+    return (z / UT_Z_NUM * FG_BLOCK_X_NUM + x / UT_X_NUM) * UT_TOTAL_NUM + z % UT_Z_NUM * UT_X_NUM + x % UT_X_NUM;
 }
 
 static int tile_index_at(const xyz_t* pos) {
@@ -90,12 +145,40 @@ static int title_demo_running(void) {
     return demo != mEv_TITLEDEMO_NONE && demo != mEv_TITLEDEMO_STAFFROLL;
 }
 
+/* Things like shirts, fish and tools only turn into furniture when they are put down in a room. */
+static mActor_name_t furniture_of(mActor_name_t item) {
+    return ITEM_IS_FTR(item) ? item : mRmTp_Item1ItemNo2FtrItemNo_AtPlayerRoom(item, FALSE);
+}
+
+static int same_piece(mActor_name_t record, mActor_name_t grid) {
+    if (record == grid) {
+        return TRUE;
+    }
+    return ITEM_NAME_GET_TYPE(grid) == NAME_TYPE_ITEM1 && ITEM_IS_FTR(furniture_of(grid)) &&
+           mRmTp_FtrItemNo2FtrIdx(furniture_of(grid)) == mRmTp_FtrItemNo2FtrIdx(record);
+}
+
 static int tile_is_placed(int tile) {
-    return tile >= 0 && l_record[0][tile] != EMPTY_NO && l_record[0][tile] == town_grid()[tile];
+    return tile >= 0 && l_record[0][tile] != EMPTY_NO && same_piece(l_record[0][tile], town_grid()[tile]);
+}
+
+/* The tile of the piece that stands here, or -1 */
+static int main_tile(int tile) {
+    if (tile_is_placed(tile)) {
+        return tile;
+    }
+    if (tile >= 0 && l_part[tile] != 0 && town_grid()[tile] == RSV_NO && tile_is_placed(l_part[tile] - 1)) {
+        return l_part[tile] - 1;
+    }
+    return -1;
 }
 
 static int tile_is_hidden(int tile) {
     return l_show == HIDE_INTRO || l_show == HIDE_ACRE || (l_show == REVEALING && l_hidden[tile]);
+}
+
+static int actor_of(int tile) {
+    return l_actor[tile] - 1;
 }
 
 int pc_outdoor_ftr_is_placed(const mActor_name_t* fg_p) {
@@ -107,7 +190,29 @@ int pc_outdoor_ftr_is_hidden(const mActor_name_t* fg_p) {
 }
 
 int pc_outdoor_ftr_is_solid(const mActor_name_t* fg_p) {
-    return pc_outdoor_ftr_is_placed(fg_p) && !tile_is_hidden(tile_index(fg_p));
+    int tile;
+
+    if (fg_p == NULL || *fg_p == EMPTY_NO) {
+        return FALSE;
+    }
+    tile = main_tile(tile_index(fg_p));
+    return tile >= 0 && tile != l_sliding_tile && !tile_is_hidden(tile) && !title_demo_running();
+}
+
+f32 pc_outdoor_ftr_height(const mActor_name_t* fg_p) {
+    int tile = main_tile(tile_index(fg_p));
+
+    return tile >= 0 ? aMR_GetFurnitureHeight(l_record[0][tile]) : 0.0f;
+}
+
+const mActor_name_t* pc_outdoor_ftr_main_tile(const mActor_name_t* fg_p, xyz_t* center) {
+    int tile = main_tile(tile_index(fg_p));
+
+    if (tile < 0 || title_demo_running()) {
+        return NULL;
+    }
+    tile_center(tile, center);
+    return town_grid() + tile;
 }
 
 mActor_name_t pc_outdoor_ftr_npc_item(const mActor_name_t* fg_p) {
@@ -115,22 +220,146 @@ mActor_name_t pc_outdoor_ftr_npc_item(const mActor_name_t* fg_p) {
     return pc_outdoor_ftr_is_placed(fg_p) ? RSV_NO : *fg_p;
 }
 
-void pc_outdoor_ftr_on_fg_write(const mActor_name_t* fg_p) {
-    int tile = tile_index(fg_p);
+static void write_grid(int tile, mActor_name_t item) {
+    xyz_t pos;
 
-    if (tile >= 0) {
-        l_record[0][tile] = EMPTY_NO;
-        l_hidden[tile] = FALSE;
-        if (tile == l_turn_tile) {
-            l_turn_tile = -1;
+    tile_center(tile, &pos);
+    l_own_write = TRUE;
+    mFI_SetFG_common(item, pos, TRUE);
+    l_own_write = FALSE;
+}
+
+/* Gives back the other tiles of a piece that is leaving its place. */
+static void release_parts(int tile) {
+    int ofs[4][2];
+    int count = aMR_OutdoorTiles(l_record[0][tile], ofs);
+    int i;
+
+    for (i = 1; i < count; i++) {
+        int part = tile_offset(tile, ofs[i][0], ofs[i][1]);
+
+        if (part >= 0 && l_part[part] == tile + 1) {
+            l_part[part] = 0;
+            if (town_grid()[part] == RSV_NO) {
+                write_grid(part, EMPTY_NO);
+            }
         }
     }
 }
 
-static void set_tile(int tile, const xyz_t* pos, mActor_name_t item) {
-    /* Writing the grid clears the record, so the record goes last. */
-    mFI_SetFG_common(item, *pos, TRUE);
-    l_record[0][tile] = item;
+static void forget(int tile) {
+    if (l_record[0][tile] != EMPTY_NO) {
+        release_parts(tile);
+    }
+    if (l_actor[tile] != 0) {
+        aMR_OutdoorRemove(actor_of(tile));
+        l_actor[tile] = 0;
+    }
+    l_record[0][tile] = EMPTY_NO;
+    l_hidden[tile] = FALSE;
+    if (l_hold.tile == tile && l_hold.state != HOLD_NONE) {
+        l_hold.state = HOLD_RELEASE;
+    }
+    if (l_sliding_tile == tile) {
+        l_sliding_tile = -1;
+    }
+}
+
+void pc_outdoor_ftr_on_fg_write(const mActor_name_t* fg_p) {
+    int tile = tile_index(fg_p);
+
+    if (tile < 0 || l_own_write) {
+        return;
+    }
+    if (l_part[tile] != 0) {
+        int main = l_part[tile] - 1;
+
+        /* Something else has taken a part of the ground, so the piece can no longer stand here. */
+        l_part[tile] = 0;
+        forget(main);
+    }
+    forget(tile);
+}
+
+/* Puts a piece on tiles that are known to be free. */
+static void occupy(int tile, mActor_name_t grid_item, mActor_name_t record) {
+    int ofs[4][2];
+    int count = aMR_OutdoorTiles(record, ofs);
+    int i;
+
+    write_grid(tile, grid_item);
+    l_record[0][tile] = record;
+    for (i = 1; i < count; i++) {
+        int part = tile_offset(tile, ofs[i][0], ofs[i][1]);
+
+        write_grid(part, RSV_NO);
+        l_part[part] = (u16)(tile + 1);
+    }
+}
+
+/* Reserves the other tiles again after the town has been loaded. */
+static void reserve_parts(void) {
+    mActor_name_t* grid = Save_Get(fg[0][0]).items[0];
+    int tile;
+
+    for (tile = 0; tile < TILE_NUM; tile++) {
+        int ofs[4][2];
+        int count;
+        int fits = TRUE;
+        int i;
+
+        if (!tile_is_placed(tile)) {
+            continue;
+        }
+        count = aMR_OutdoorTiles(l_record[0][tile], ofs);
+        for (i = 1; i < count; i++) {
+            int part = tile_offset(tile, ofs[i][0], ofs[i][1]);
+
+            if (part < 0 || (grid[part] != EMPTY_NO && (grid[part] != RSV_NO || l_part[part] != tile + 1))) {
+                fits = FALSE;
+            }
+        }
+        if (!fits) {
+            /* Another version of the game has put something there. The piece becomes a leaf. */
+            for (i = 1; i < count; i++) {
+                int part = tile_offset(tile, ofs[i][0], ofs[i][1]);
+
+                if (part >= 0 && l_part[part] == tile + 1) {
+                    l_part[part] = 0;
+                    if (grid[part] == RSV_NO) {
+                        grid[part] = EMPTY_NO;
+                    }
+                }
+            }
+            l_record[0][tile] = EMPTY_NO;
+            continue;
+        }
+        for (i = 1; i < count; i++) {
+            int part = tile_offset(tile, ofs[i][0], ofs[i][1]);
+
+            grid[part] = RSV_NO;
+            l_part[part] = (u16)(tile + 1);
+        }
+    }
+}
+
+static void write_parts(mActor_name_t from, mActor_name_t to) {
+    mActor_name_t* grid = Save_Get(fg[0][0]).items[0];
+    int tile;
+
+    for (tile = 0; tile < TILE_NUM; tile++) {
+        if (l_part[tile] != 0 && grid[tile] == from) {
+            grid[tile] = to;
+        }
+    }
+}
+
+void pc_outdoor_ftr_grid_for_save_begin(void) {
+    write_parts(RSV_NO, EMPTY_NO);
+}
+
+void pc_outdoor_ftr_grid_for_save_end(void) {
+    write_parts(EMPTY_NO, RSV_NO);
 }
 
 /* --- Placing --- */
@@ -142,7 +371,7 @@ int pc_outdoor_ftr_can_edit(void) {
 }
 
 int pc_outdoor_ftr_can_place_item(mActor_name_t item) {
-    return ITEM_IS_FTR(item) && aMR_IsOutdoorFurniture(item);
+    return ITEM_IS_FTR(furniture_of(item)) && aMR_IsOutdoorFurniture(furniture_of(item));
 }
 
 /* Buildings are ground that has been raised above its original height. */
@@ -214,75 +443,480 @@ static int direction_towards(const xyz_t* from, const xyz_t* to) {
     return ((angle + 0x2000) >> 14) & 3;
 }
 
+static int l_pulling_to = -1; /* the player is about to leave this tile */
+
+static int player_on_tile(const xyz_t* center) {
+    ACTOR* actor = GET_PLAYER_ACTOR_ACTOR((GAME_PLAY*)gamePT);
+
+    if (l_pulling_to >= 0 && tile_index_at(center) == l_pulling_to) {
+        return FALSE;
+    }
+    return actor != NULL && fabsf(actor->world.position.x - center->x) < 28.0f &&
+           fabsf(actor->world.position.z - center->z) < 28.0f;
+}
+
+static int villager_near(const xyz_t* pos, f32 distance) {
+    ACTOR* actor = ((GAME_PLAY*)gamePT)->actor_info.list[ACTOR_PART_NPC].actor;
+
+    for (; actor != NULL; actor = actor->next_actor) {
+        if (fabsf(actor->world.position.x - pos->x) < distance && fabsf(actor->world.position.z - pos->z) < distance) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+/* Every tile that the piece would need is free, flat and level with the rest. The piece that is_moving may already be
+ * in the way of itself. */
+static int fits(mActor_name_t record, int tile, int is_moving) {
+    int ofs[4][2];
+    int count = aMR_OutdoorTiles(record, ofs);
+    f32 height = 0.0f;
+    int i;
+
+    for (i = 0; i < count; i++) {
+        int part = tile_offset(tile, ofs[i][0], ofs[i][1]);
+        xyz_t pos;
+
+        if (part < 0) {
+            return FALSE;
+        }
+        tile_center(part, &pos);
+        if (i == 0) {
+            height = pos.y;
+        }
+        if (is_moving >= 0 && main_tile(part) == is_moving) {
+            continue; /* it is standing there */
+        }
+        if (town_grid()[part] != EMPTY_NO || pos.y != height || !pc_outdoor_ftr_can_place_at(&pos) ||
+            !mTG_outdoor_ftr_ground_ok(&pos) || ((count > 1 || is_moving >= 0) && player_on_tile(&pos)) ||
+            (is_moving >= 0 && villager_near(&pos, 34.0f))) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+static mActor_name_t turned(mActor_name_t record, int direction) {
+    return mRmTp_FtrIdx2FtrItemNo(mRmTp_FtrItemNo2FtrIdx(record), direction & 3);
+}
+
+static int wake(int tile, int appear) {
+    xyz_t pos;
+
+    if (l_actor[tile] == 0) {
+        tile_center(tile, &pos);
+        l_actor[tile] = (u8)(aMR_OutdoorMake(l_record[0][tile], &pos, l_switch[tile], appear) + 1);
+    }
+    return l_actor[tile] != 0;
+}
+
 int pc_outdoor_ftr_place(mActor_name_t item, const xyz_t* pos, const xyz_t* face_pos) {
+    static const int turns[4] = { 0, 2, 1, 3 };
     int tile = tile_index_at(pos);
+    mActor_name_t furniture = furniture_of(item);
+    int direction;
     xyz_t center;
+    int i;
+    int j;
 
     if (tile < 0 || town_grid()[tile] != EMPTY_NO || !pc_outdoor_ftr_can_place_item(item)) {
         return FALSE;
     }
 
     tile_center(tile, &center);
-    set_tile(tile, &center,
-             mRmTp_FtrIdx2FtrItemNo(mRmTp_FtrItemNo2FtrIdx(item), direction_towards(&center, face_pos)));
-    l_hidden[tile] = FALSE;
-    sAdo_OngenTrgStart(NA_SE_ITEM_HORIDASHI, &center);
+    direction = direction_towards(&center, face_pos);
+    for (i = 0; i < 4; i++) {
+        mActor_name_t record = turned(furniture, direction + turns[i]);
+        int ofs[4][2];
+        int count = aMR_OutdoorTiles(record, ofs);
+
+        for (j = 0; j < count; j++) {
+            int main = tile_offset(tile, -ofs[j][0], -ofs[j][1]);
+
+            if (main >= 0 && fits(record, main, -1)) {
+                occupy(main, ITEM_IS_FTR(item) ? record : item, record);
+                l_hidden[main] = FALSE;
+                l_switch[main] = (u8)aMR_OutdoorFirstSwitch(record);
+                tile_center(main, &center);
+                wake(main, TRUE);
+                sAdo_OngenTrgStart(NA_SE_ITEM_HORIDASHI, &center);
+                return TRUE;
+            }
+        }
+    }
+    return FALSE;
+}
+
+int pc_outdoor_ftr_pick_up(const xyz_t* pos) {
+    int tile = tile_index_at(pos);
+
+    if (!tile_is_placed(tile) || title_demo_running()) {
+        return FALSE;
+    }
+    if (l_actor[tile] != 0) {
+        aMR_OutdoorPickUp(actor_of(tile));
+        l_actor[tile] = 0;
+    }
+    forget(tile);
     return TRUE;
 }
 
-/* --- Turning --- */
+/* --- Using a piece --- */
 
-static s16 item_angle(mActor_name_t item) {
-    return (s16)(FTR_GET_ROTATION(item) << 14);
+/* step is 1 for a quarter turn to the left, -1 to the right */
+static int turn(int tile, int step) {
+    mActor_name_t record = turned(l_record[0][tile], FTR_GET_ROTATION(l_record[0][tile]) + step);
+    mActor_name_t grid_item = town_grid()[tile];
+    xyz_t pos;
+
+    if (!fits(record, tile, tile)) {
+        return FALSE;
+    }
+    wake(tile, FALSE);
+    release_parts(tile);
+    occupy(tile, ITEM_IS_FTR(grid_item) ? record : grid_item, record);
+    aMR_OutdoorTurn(actor_of(tile), record, step);
+    tile_center(tile, &pos);
+    sAdo_OngenTrgStart(NA_SE_ROTATE, &pos);
+    return TRUE;
 }
 
-static void check_turn(GAME_PLAY* play) {
-    PLAYER_ACTOR* player = GET_PLAYER_ACTOR(play);
-    ACTOR* actor;
+/* Where the piece goes is known to be free. */
+static int slide(int tile, int dir, int pull) {
+    mActor_name_t record = l_record[0][tile];
+    mActor_name_t grid_item = town_grid()[tile];
+    int to = tile_offset(tile, l_dir_tile[dir][0], l_dir_tile[dir][1]);
+    int actor;
+    u8 on = l_switch[tile];
     xyz_t pos;
-    mActor_name_t item;
+
+    if (!wake(tile, FALSE)) {
+        return FALSE;
+    }
+    actor = l_actor[tile];
+    l_actor[tile] = 0;
+    release_parts(tile);
+    l_record[0][tile] = EMPTY_NO;
+    write_grid(tile, EMPTY_NO);
+    occupy(to, grid_item, record);
+    l_actor[to] = (u8)actor;
+    l_switch[to] = on;
+    l_hidden[to] = FALSE;
+    l_sliding_tile = to;
+    l_hold.tile = to;
+    tile_center(to, &pos);
+    aMR_OutdoorSlide(actor - 1, &pos, dir, pull);
+    aMR_OutdoorSlideSound(&pos);
+    return TRUE;
+}
+
+/* The tile behind the player, who has to walk backwards when pulling. */
+static int can_step_back(int dir) {
+    xyz_t from = l_hold.pos;
+    xyz_t to = l_hold.pos;
+    xyz_t center;
+    const mActor_name_t* fg_p;
+
+    to.x -= (f32)l_dir_tile[dir][0] * mFI_UT_WORLDSIZE_X_F;
+    to.z -= (f32)l_dir_tile[dir][1] * mFI_UT_WORLDSIZE_Z_F;
+    fg_p = mFI_GetUnitFG(to);
+    if (fg_p == NULL || !mFI_CheckFGNpcOn(*fg_p) || pc_outdoor_ftr_is_solid(fg_p) || building_on_tile(&to) ||
+        villager_near(&to, 34.0f)) {
+        return FALSE;
+    }
+    center = to;
+    center.y = mCoBG_GetBgY_OnlyCenter_FromWpos2(to, 0.0f);
+    from.y = mCoBG_GetBgY_OnlyCenter_FromWpos2(from, 0.0f);
+    return fabsf(center.y - from.y) < 1.0f && !mCoBG_CheckWaterAttribute(mCoBG_Wpos2Attribute(to, NULL)) &&
+           !mTG_outdoor_ftr_wall_between(&from, &center);
+}
+
+static int stick_points(int dir) {
+    const f32 x = gamePT->mcon.move_pX;
+    const f32 y = gamePT->mcon.move_pY;
+
+    if (gamePT->mcon.move_pR < 0.8f) {
+        return FALSE;
+    }
+    switch (dir) {
+        case aMR_DIRECT_UP:
+            return y > 0.8f;
+        case aMR_DIRECT_LEFT:
+            return x < -0.8f;
+        case aMR_DIRECT_DOWN:
+            return y < -0.8f;
+        default:
+            return x > 0.8f;
+    }
+}
+
+/* The piece within reach, or -1. Same reach as picking it up. */
+static int tile_in_front(ACTOR* actor) {
+    xyz_t pos = actor->world.position;
     int tile;
 
-    if (player == NULL || l_turn_tile >= 0 || !chkTrigger(BUTTON_A) || mCon_mouse_action_pressed() ||
-        !pc_outdoor_ftr_can_edit()) { /* a right click also counts as A, but means pick up */
-        return;
-    }
-    actor = &player->actor_class;
-    if (player->now_main_index != mPlayer_INDEX_WAIT && player->now_main_index != mPlayer_INDEX_WALK) {
-        return;
-    }
-    /* With a tool out, A uses the tool. */
-    if (Now_Private == NULL || Now_Private->equipment != EMPTY_NO || play->submenu.open_flag ||
-        mDemo_CheckDemo() || mDemo_Get_talk_actor() != NULL) {
-        return;
-    }
-
-    /* Same reach as picking the piece up. */
-    pos = actor->world.position;
     pos.x += 35.0f * sin_s(actor->shape_info.rotation.y);
     pos.z += 35.0f * cos_s(actor->shape_info.rotation.y);
-    tile = tile_index_at(&pos);
-    if (!tile_is_placed(tile) || tile_is_hidden(tile)) {
+    tile = main_tile(tile_index_at(&pos));
+    if (tile < 0 || tile_is_hidden(tile)) {
+        return -1;
+    }
+    tile_center(tile, &pos);
+    return fabsf(pos.y - actor->world.position.y) > 15.0f ? -1 : tile;
+}
+
+static void refuse(ACTOR* actor) {
+    l_hold.refused = TRUE;
+    aMR_OutdoorRefuse(actor);
+}
+
+/* A short press: lamps and the like go on and off, everything else turns. */
+static void use(ACTOR* actor, int tile) {
+    if (aMR_OutdoorHasSwitch(l_record[0][tile])) {
+        l_switch[tile] = !l_switch[tile];
+        if (wake(tile, FALSE)) {
+            aMR_OutdoorSetSwitch(actor_of(tile), l_switch[tile]);
+        }
+    } else if (!turn(tile, 1) && !turn(tile, -1)) {
+        aMR_OutdoorRefuse(actor);
+    }
+}
+
+static int player_can_start(GAME_PLAY* play, PLAYER_ACTOR* player) {
+    return (player->now_main_index == mPlayer_INDEX_WAIT || player->now_main_index == mPlayer_INDEX_WALK) &&
+           pc_outdoor_ftr_can_edit() && Now_Private != NULL && !play->submenu.open_flag && !mDemo_CheckDemo() &&
+           mDemo_Get_talk_actor() == NULL;
+}
+
+static void check_hold_start(GAME_PLAY* play, PLAYER_ACTOR* player) {
+    ACTOR* actor = &player->actor_class;
+    int tile;
+    int unit;
+    xyz_t front;
+    s16 angle = actor->shape_info.rotation.y;
+
+    if (!player_can_start(play, player)) {
         return;
     }
 
-    item = l_record[0][tile];
-    tile_center(tile, &pos);
-    if (fabsf(pos.y - actor->world.position.y) > 15.0f) {
+    if (pc_shortcut_pressed(PC_SHORTCUT_TURN_FURNITURE)) {
+        tile = tile_in_front(actor);
+        if (tile >= 0 && !aMR_OutdoorIsBusy(actor_of(tile))) {
+            pc_shortcut_take(PC_SHORTCUT_TURN_FURNITURE);
+            if (!turn(tile, 1) && !turn(tile, -1)) {
+                aMR_OutdoorRefuse(actor);
+            }
+        }
         return;
     }
-    set_tile(tile, &pos, mRmTp_FtrIdx2FtrItemNo(mRmTp_FtrItemNo2FtrIdx(item), (FTR_GET_ROTATION(item) + 1) & 3));
-    l_turn_tile = tile;
-    l_turn_from = item_angle(item);
-    l_turn_time = 0.0f;
-    sAdo_OngenTrgStart(NA_SE_ROTATE, &pos);
+
+    /* With a tool out, A uses the tool. A right click also counts as A, but means pick up. */
+    if (!chkTrigger(BUTTON_A) || mCon_mouse_action_pressed() || Now_Private->equipment != EMPTY_NO) {
+        return;
+    }
+    tile = tile_in_front(actor);
+    if (tile < 0 || (l_actor[tile] != 0 && aMR_OutdoorIsBusy(actor_of(tile)))) {
+        return;
+    }
+
+    /* Stand straight in front of the nearest side, one tile away. */
+    front = actor->world.position;
+    front.x += 35.0f * sin_s(angle);
+    front.z += 35.0f * cos_s(angle);
+    unit = tile_index_at(&front);
+    tile_center(unit, &front);
+    if (fabsf(front.x - actor->world.position.x) > fabsf(front.z - actor->world.position.z)) {
+        l_hold.dir = front.x > actor->world.position.x ? aMR_DIRECT_RIGHT : aMR_DIRECT_LEFT;
+    } else {
+        l_hold.dir = front.z > actor->world.position.z ? aMR_DIRECT_DOWN : aMR_DIRECT_UP;
+    }
+    l_hold.pos = front;
+    l_hold.pos.x -= (f32)l_dir_tile[l_hold.dir][0] * mFI_UT_WORLDSIZE_X_F;
+    l_hold.pos.z -= (f32)l_dir_tile[l_hold.dir][1] * mFI_UT_WORLDSIZE_Z_F;
+    l_hold.pos.y = actor->world.position.y;
+
+    if (mPlib_request_main_hold_type1(&play->game, 0, l_hold.dir, &l_hold.pos)) {
+        l_hold.state = HOLD_WAIT;
+        l_hold.tile = tile;
+        l_hold.time = 0.0f;
+        l_hold.ready = 0.0f;
+        l_hold.waiting = 0.0f;
+        l_hold.tap = TRUE;
+        l_hold.refused = FALSE;
+        l_hold.turned = FALSE;
+        l_hold.started = FALSE;
+    }
+}
+
+static int still_in_front(void) {
+    xyz_t front = l_hold.pos;
+
+    front.x += (f32)l_dir_tile[l_hold.dir][0] * mFI_UT_WORLDSIZE_X_F;
+    front.z += (f32)l_dir_tile[l_hold.dir][1] * mFI_UT_WORLDSIZE_Z_F;
+    return main_tile(tile_index_at(&front)) == l_hold.tile;
+}
+
+static void update_hold(GAME_PLAY* play, PLAYER_ACTOR* player) {
+    const f32 dt = (f32)play->game.graph->dt_num_60fps_frames;
+    const int back = (l_hold.dir + 2) & 3;
+    ACTOR* actor = &player->actor_class;
+    int index = player->now_main_index;
+    int holding = index == mPlayer_INDEX_HOLD || index == mPlayer_INDEX_PUSH || index == mPlayer_INDEX_PULL ||
+                  index == mPlayer_INDEX_ROTATE_FURNITURE;
+
+    if (holding) {
+        l_hold.started = TRUE;
+    } else if (l_hold.started || (l_hold.waiting += dt) > 10.0f) {
+        /* Let go, or something else has happened to the player */
+        l_hold.state = HOLD_NONE;
+        return;
+    }
+
+    if (l_hold.state == HOLD_RELEASE) {
+        return;
+    }
+    if (l_hold.state == HOLD_PUSH || l_hold.state == HOLD_PULL) {
+        if (index != mPlayer_INDEX_PUSH && index != mPlayer_INDEX_PULL) {
+            return;
+        }
+        l_hold.state = HOLD_SLIDE;
+    }
+    if (l_hold.tile < 0 || aMR_OutdoorIsBusy(actor_of(l_hold.tile))) {
+        return;
+    }
+    if (l_hold.state == HOLD_SLIDE) {
+        if (index != mPlayer_INDEX_HOLD) {
+            return;
+        }
+        l_hold.state = HOLD_WAIT;
+        l_hold.ready = 0.0f;
+    } else if (l_hold.state == HOLD_TURN_LEFT || l_hold.state == HOLD_TURN_RIGHT) {
+        l_hold.state = HOLD_WAIT;
+        l_hold.turned = TRUE;
+    }
+
+    l_hold.time += dt;
+    if (!chkButton(BUTTON_A)) {
+        if (l_hold.tap && l_hold.time < HOLD_TAP_FRAMES) {
+            use(actor, l_hold.tile);
+        }
+        l_hold.state = HOLD_RELEASE;
+        return;
+    }
+    if (!still_in_front()) {
+        l_hold.state = HOLD_RELEASE;
+        return;
+    }
+
+    if (stick_points(l_hold.dir) || stick_points(back)) {
+        int pull = stick_points(back);
+        int dir = pull ? back : l_hold.dir;
+        hold_state ready = pull ? HOLD_READY_PULL : HOLD_READY_PUSH;
+
+        l_hold.tap = FALSE;
+        if (l_hold.state != ready) {
+            l_hold.state = ready;
+            l_hold.ready = 0.0f;
+            l_hold.refused = FALSE;
+        }
+        if (index != mPlayer_INDEX_HOLD || l_hold.refused) {
+            return;
+        }
+        l_hold.ready += dt;
+        if (l_hold.ready <= HOLD_MOVE_FRAMES) {
+            return;
+        }
+        if (pull) {
+            int to = tile_offset(l_hold.tile, l_dir_tile[dir][0], l_dir_tile[dir][1]);
+            int ok;
+
+            l_sliding_tile = l_hold.tile; /* not in its own way */
+            l_pulling_to = tile_index_at(&l_hold.pos);
+            ok = to >= 0 && can_step_back(l_hold.dir) && fits(l_record[0][l_hold.tile], to, l_hold.tile);
+            l_pulling_to = -1;
+            l_sliding_tile = -1;
+            if (!ok || !slide(l_hold.tile, dir, TRUE)) {
+                refuse(actor);
+                return;
+            }
+        } else {
+            int to = tile_offset(l_hold.tile, l_dir_tile[dir][0], l_dir_tile[dir][1]);
+            int ok;
+
+            l_sliding_tile = l_hold.tile;
+            ok = to >= 0 && fits(l_record[0][l_hold.tile], to, l_hold.tile);
+            l_sliding_tile = -1;
+            if (!ok || !slide(l_hold.tile, dir, FALSE)) {
+                refuse(actor);
+                return;
+            }
+        }
+        l_hold.pos.x += (f32)l_dir_tile[dir][0] * mFI_UT_WORLDSIZE_X_F;
+        l_hold.pos.z += (f32)l_dir_tile[dir][1] * mFI_UT_WORLDSIZE_Z_F;
+        l_hold.state = pull ? HOLD_PULL : HOLD_PUSH;
+        return;
+    }
+
+    l_hold.state = HOLD_WAIT;
+    l_hold.refused = FALSE;
+    if (stick_points((l_hold.dir + 1) & 3) || stick_points((l_hold.dir + 3) & 3)) {
+        int left = stick_points((l_hold.dir + 1) & 3);
+
+        l_hold.tap = FALSE;
+        if (l_hold.turned || index != mPlayer_INDEX_HOLD) {
+            return;
+        }
+        if (turn(l_hold.tile, left ? 1 : -1)) {
+            l_hold.state = left ? HOLD_TURN_LEFT : HOLD_TURN_RIGHT;
+        } else {
+            l_hold.turned = TRUE;
+            aMR_OutdoorRefuse(actor);
+        }
+    } else if (gamePT->mcon.move_pR < 0.1f) {
+        l_hold.turned = FALSE;
+    }
+}
+
+int pc_outdoor_ftr_judge_player(xyz_t* pos0, xyz_t* pos1) {
+    if (pos0 != NULL) {
+        *pos0 = l_hold.pos;
+    }
+    if (pos1 != NULL) {
+        *pos1 = l_hold.pos;
+    }
+    switch (l_hold.state) {
+        case HOLD_NONE:
+        case HOLD_RELEASE:
+            return 0;
+        case HOLD_READY_PUSH:
+            return 9;
+        case HOLD_READY_PULL:
+            return 10;
+        case HOLD_PUSH:
+            return 2;
+        case HOLD_PULL:
+            return 3;
+        case HOLD_TURN_LEFT:
+            return 5;
+        case HOLD_TURN_RIGHT:
+            return 4;
+        default:
+            return 1;
+    }
 }
 
 /* --- Hiding during the introduction --- */
 
 void pc_outdoor_ftr_scene_init(void) {
-    l_turn_tile = -1;
     memset(l_hidden, 0, sizeof(l_hidden));
+    memset(l_actor, 0, sizeof(l_actor));
+    memset(&l_hold, 0, sizeof(l_hold));
+    l_sliding_tile = -1;
+    if (!title_demo_running()) {
+        reserve_parts();
+    }
+    aMR_OutdoorInit();
     /* Coming outside through a door shows everything: the screen is black. */
     l_show = mEv_CheckFirstIntro() ? HIDE_INTRO : SHOW_ALL;
 }
@@ -382,16 +1016,71 @@ static void update_show(GAME_PLAY* play, const int (*blocks)[2], int block_count
     }
 }
 
-void pc_outdoor_ftr_move(GAME_PLAY* play, const int (*blocks)[2], int block_count) {
-    update_show(play, blocks, block_count);
+/* Pieces near the screen are awake, the others only exist in the list. */
+static void update_awake(GAME_PLAY* play, const int (*blocks)[2], int block_count) {
+    int tile;
+    int i;
 
-    if (l_turn_tile >= 0) {
-        l_turn_time += (f32)play->game.graph->dt_num_60fps_frames;
-        if (l_turn_time >= TURN_FRAMES) {
-            l_turn_tile = -1;
+    for (tile = 0; tile < TILE_NUM; tile++) {
+        if (l_actor[tile] != 0 && (!tile_is_placed(tile) || tile_is_hidden(tile))) {
+            aMR_OutdoorRemove(actor_of(tile));
+            l_actor[tile] = 0;
         }
     }
-    check_turn(play);
+    for (i = 0; i < block_count; i++) {
+        int base = ((blocks[i][1] - 1) * FG_BLOCK_X_NUM + (blocks[i][0] - 1)) * UT_TOTAL_NUM;
+
+        if (blocks[i][0] < 1 || blocks[i][0] > FG_BLOCK_X_NUM || blocks[i][1] < 1 || blocks[i][1] > FG_BLOCK_Z_NUM) {
+            continue;
+        }
+        for (tile = base; tile < base + UT_TOTAL_NUM; tile++) {
+            xyz_t pos;
+            int visible;
+
+            if (l_record[0][tile] == EMPTY_NO || !tile_is_placed(tile) || tile_is_hidden(tile)) {
+                continue;
+            }
+            tile_center(tile, &pos);
+            visible = on_screen(play, &pos);
+            if (visible && l_actor[tile] == 0) {
+                wake(tile, FALSE);
+            } else if (!visible && l_actor[tile] != 0 && !aMR_OutdoorIsBusy(actor_of(tile))) {
+                aMR_OutdoorRemove(actor_of(tile));
+                l_actor[tile] = 0;
+            }
+        }
+    }
+    for (tile = 0; tile < TILE_NUM; tile++) {
+        /* Acres that are no longer loaded */
+        if (l_actor[tile] != 0 && !block_is_loaded(tile, blocks, block_count) &&
+            !aMR_OutdoorIsBusy(actor_of(tile))) {
+            aMR_OutdoorRemove(actor_of(tile));
+            l_actor[tile] = 0;
+        }
+    }
+}
+
+void pc_outdoor_ftr_move(GAME_PLAY* play, const int (*blocks)[2], int block_count) {
+    PLAYER_ACTOR* player = GET_PLAYER_ACTOR(play);
+
+    if (title_demo_running()) {
+        return;
+    }
+    update_show(play, blocks, block_count);
+    update_awake(play, blocks, block_count);
+
+    if (player != NULL) {
+        if (l_hold.state != HOLD_NONE) {
+            update_hold(play, player);
+        } else {
+            check_hold_start(play, player);
+        }
+    }
+
+    aMR_OutdoorMove(&play->game);
+    if (l_sliding_tile >= 0 && !aMR_OutdoorIsBusy(actor_of(l_sliding_tile))) {
+        l_sliding_tile = -1;
+    }
 }
 
 /* A frame that overflows these buffers is not shown at all. Leave the rest of the scene what the
@@ -411,25 +1100,20 @@ void pc_outdoor_ftr_draw(GAME_PLAY* play, int bx, int bz) {
 
     base = ((bz - 1) * FG_BLOCK_X_NUM + (bx - 1)) * UT_TOTAL_NUM;
     for (i = base; i < base + UT_TOTAL_NUM; i++) {
-        xyz_t pos;
-        s16 angle;
-
-        if (l_record[0][i] == EMPTY_NO || !tile_is_placed(i) || tile_is_hidden(i)) {
-            continue;
-        }
-        tile_center(i, &pos);
-        if (!on_screen(play, &pos)) {
+        if (l_actor[i] == 0) {
             continue;
         }
         if (!has_draw_space(play->game.graph)) {
             return;
         }
 
-        angle = item_angle(l_record[0][i]);
-        if (i == l_turn_tile) {
-            angle = (s16)(l_turn_from + (s16)(0x4000 * (l_turn_time / TURN_FRAMES)));
-        }
-        aMR_DrawOutdoorFurniture(play, l_record[0][i], &pos, angle);
+        aMR_OutdoorDraw(play, actor_of(i));
+    }
+}
+
+void pc_outdoor_ftr_draw_leaving(GAME_PLAY* play) {
+    if (!title_demo_running() && has_draw_space(play->game.graph)) {
+        aMR_OutdoorDrawLeaving(play);
     }
 }
 
@@ -439,7 +1123,7 @@ void pc_outdoor_ftr_draw(GAME_PLAY* play, int bx, int bz) {
 #define FILE_VERSION 1
 #define FILE_HEADER_SIZE 20
 #define FILE_ENTRY_SIZE 6
-#define FILE_MAX_SIZE (FILE_HEADER_SIZE + LAYER_NUM * TILE_NUM * FILE_ENTRY_SIZE + 4)
+#define FILE_MAX_SIZE (FILE_HEADER_SIZE + (LAYER_NUM + 1) * TILE_NUM * FILE_ENTRY_SIZE + 4)
 
 static u8 l_file[FILE_MAX_SIZE];
 
@@ -515,7 +1199,7 @@ static int read_file(const char* path) {
         return FALSE;
     }
     count = get32(l_file + 16);
-    if (count > LAYER_NUM * TILE_NUM || size != FILE_HEADER_SIZE + (size_t)count * FILE_ENTRY_SIZE + 4 ||
+    if (count > (LAYER_NUM + 1) * TILE_NUM || size != FILE_HEADER_SIZE + (size_t)count * FILE_ENTRY_SIZE + 4 ||
         get32(l_file + size - 4) != checksum(l_file, size - 4)) {
         return FALSE;
     }
@@ -527,6 +1211,11 @@ static int read_file(const char* path) {
 
         if (tile < TILE_NUM && layer < LAYER_NUM) {
             l_record[layer][tile] = (mActor_name_t)get16(entry + 4);
+            if (layer == 0) {
+                l_switch[tile] = (u8)aMR_OutdoorFirstSwitch(l_record[0][tile]);
+            }
+        } else if (tile < TILE_NUM && layer == FILE_LAYER_SWITCH) {
+            l_switch[tile] = get16(entry + 4) != 0;
         }
     }
     return TRUE;
@@ -537,14 +1226,16 @@ void pc_outdoor_ftr_load(void) {
 
     memset(l_record, 0, sizeof(l_record));
     memset(l_hidden, 0, sizeof(l_hidden));
-    l_turn_tile = -1;
+    memset(l_part, 0, sizeof(l_part));
+    memset(l_switch, 0, sizeof(l_switch));
+    memset(&l_hold, 0, sizeof(l_hold));
 
-    if (file_path(path, sizeof(path), "") && read_file(path)) {
-        return;
+    if (!file_path(path, sizeof(path), "") || !read_file(path)) {
+        if (file_path(path, sizeof(path), ".bak") && read_file(path)) {
+            OSReport("[PC] Outdoor furniture: using the backup file %s\n", path);
+        }
     }
-    if (file_path(path, sizeof(path), ".bak") && read_file(path)) {
-        OSReport("[PC] Outdoor furniture: using the backup file %s\n", path);
-    }
+    reserve_parts();
 }
 
 int pc_outdoor_ftr_save(void) {
@@ -575,6 +1266,14 @@ int pc_outdoor_ftr_save(void) {
                 put16(entry + 4, l_record[layer][tile]);
                 count++;
             }
+        }
+        if (l_record[0][tile] != EMPTY_NO && l_switch[tile] != aMR_OutdoorFirstSwitch(l_record[0][tile])) {
+            u8* entry = l_file + FILE_HEADER_SIZE + count * FILE_ENTRY_SIZE;
+
+            put16(entry, (u32)tile);
+            put16(entry + 2, FILE_LAYER_SWITCH);
+            put16(entry + 4, l_switch[tile]);
+            count++;
         }
     }
 

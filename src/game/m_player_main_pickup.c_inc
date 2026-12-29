@@ -17,6 +17,15 @@ static int Player_actor_request_main_pickup(GAME* game, mActor_name_t item, cons
     return FALSE;
 }
 
+#ifdef TARGET_PC
+/* Standing furniture has to shrink into a leaf before there is one to pick up. */
+static int pcPickup_from_furniture;
+
+static int pcPickup_leaf_waits(ACTOR* actorx) {
+    return pcPickup_from_furniture && ((PLAYER_ACTOR*)actorx)->keyframe0.frame_control.current_frame < 6.0f;
+}
+#endif
+
 static void Player_actor_setup_main_Pickup(ACTOR* actorx, GAME* game) {
     PLAYER_ACTOR* player = (PLAYER_ACTOR*)actorx;
     f32 morph_counter;
@@ -48,6 +57,9 @@ static void Player_actor_setup_main_Pickup(ACTOR* actorx, GAME* game) {
 
     Player_actor_SetupItem_Base1(actorx, mPlayer_ANIM_PICKUP1, -6.0f, &anim1_idx, &part_table_idx);
 
+#ifdef TARGET_PC
+    pcPickup_from_furniture = mEv_IsNotTitleDemo() && pc_outdoor_ftr_pick_up(target_pos_p);
+#endif
     if (signboard_flag) {
         aSIGN_erase_white_sign(game, target_pos_p);
     }

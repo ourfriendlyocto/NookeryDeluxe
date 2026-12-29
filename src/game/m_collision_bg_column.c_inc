@@ -140,8 +140,8 @@ static int mCoBG_MakeOneColumnCollisionData(mCoBG_column_c* col, mCoBG_UnitInfo_
         }
 
 #ifdef TARGET_PC
-        if (ITEM_IS_FTR(ut_info->item) && pc_outdoor_ftr_is_solid(mFI_UtNum2UtFG(ut_info->ut_x, ut_info->ut_z))) {
-            f32 height = aMR_GetFurnitureHeight(ut_info->item);
+        if (pc_outdoor_ftr_is_solid(mFI_UtNum2UtFG(ut_info->ut_x, ut_info->ut_z))) {
+            f32 height = pc_outdoor_ftr_height(mFI_UtNum2UtFG(ut_info->ut_x, ut_info->ut_z));
 
             col->pos.x = mFI_UT_WORLDSIZE_HALF_X_F + mFI_UT_WORLDSIZE_X_F * ut_info->ut_x;
             col->pos.z = mFI_UT_WORLDSIZE_HALF_Z_F + mFI_UT_WORLDSIZE_Z_F * ut_info->ut_z;

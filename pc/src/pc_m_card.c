@@ -315,6 +315,8 @@ static int pc_save_write_gci(void) {
 }
 
 static int pc_save_write_gci_to(const char* gci_path) {
+    int written;
+
     if (!pc_save_ready || pc_save_load_status == PC_SAVE_INVALID || pc_save_load_status == PC_SAVE_IO_ERROR) return FALSE;
     if (!l_aram_block_p_table[mCD_ARAM_DATA_MAIL] ||
         !l_aram_block_p_table[mCD_ARAM_DATA_ORIGINAL] ||
@@ -323,12 +325,15 @@ static int pc_save_write_gci_to(const char* gci_path) {
     pc_ensure_save_dirs();
     Save_Get(save_exist) = TRUE;
     Save_Get(save_check).version = mFRm_VERSION;
+    pc_outdoor_ftr_grid_for_save_begin();
     mFRm_SetSaveCheckData(Save_GetPointer(save_check));
 
-    if (!pc_gci_write(gci_path, &common_data.save.save,
+    written = pc_gci_write(gci_path, &common_data.save.save,
                       l_aram_block_p_table[mCD_ARAM_DATA_MAIL],
                       l_aram_block_p_table[mCD_ARAM_DATA_ORIGINAL],
-                      l_aram_block_p_table[mCD_ARAM_DATA_DIARY])) return FALSE;
+                      l_aram_block_p_table[mCD_ARAM_DATA_DIARY]);
+    pc_outdoor_ftr_grid_for_save_end();
+    if (!written) return FALSE;
     /* The town is safely on disk by now; losing this file must not fail the save. */
     pc_outdoor_ftr_save();
     if (strcmp(gci_path, PC_GCI_PATH) == 0) {
@@ -1158,7 +1163,9 @@ int pc_card_export_town(const char* path) {
 
     if (pc_card_home_land_id() != 0 && mail != NULL && original != NULL && diary != NULL && copy != NULL) {
         pc_town_map_for_save_begin();
+        pc_outdoor_ftr_grid_for_save_begin();
         memcpy(copy, &common_data.save, sizeof(Save));
+        pc_outdoor_ftr_grid_for_save_end();
         pc_town_map_for_save_end();
 
         /* Mailboxes, letters, diaries and stored designs are nobody else's business. */

@@ -316,7 +316,23 @@ extern void aMR_ThrowItem_FurnitureUnlock(void);
 #ifdef TARGET_PC
 extern int aMR_IsOutdoorFurniture(mActor_name_t item);
 extern f32 aMR_GetFurnitureHeight(mActor_name_t item);
-extern void aMR_DrawOutdoorFurniture(GAME_PLAY* play, mActor_name_t item, const xyz_t* pos, s16 angle);
+/* Furniture outside, see ac_my_room_outdoor.c_inc. Pieces that are awake have an id. */
+extern void aMR_OutdoorInit(void);
+extern int aMR_OutdoorTiles(mActor_name_t item, int ofs[4][2]);
+extern int aMR_OutdoorMake(mActor_name_t item, const xyz_t* tile_pos, int switch_on, int appear);
+extern void aMR_OutdoorRemove(int id);
+extern void aMR_OutdoorPickUp(int id);
+extern int aMR_OutdoorIsBusy(int id);
+extern void aMR_OutdoorTurn(int id, mActor_name_t item, int step);
+extern void aMR_OutdoorSlide(int id, const xyz_t* tile_pos, int direct, int pull);
+extern int aMR_OutdoorHasSwitch(mActor_name_t item);
+extern int aMR_OutdoorFirstSwitch(mActor_name_t item);
+extern void aMR_OutdoorSetSwitch(int id, int on);
+extern void aMR_OutdoorMove(GAME* game);
+extern void aMR_OutdoorDraw(GAME_PLAY* play, int id);
+extern void aMR_OutdoorDrawLeaving(GAME_PLAY* play);
+extern void aMR_OutdoorSlideSound(const xyz_t* pos);
+extern void aMR_OutdoorRefuse(ACTOR* player_actorx);
 #endif
 
 #ifdef __cplusplus

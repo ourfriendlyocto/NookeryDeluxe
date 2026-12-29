@@ -3260,6 +3260,7 @@ static void bg_item_common_draw(GAME_PLAY* play, bg_item_common_c* common, bg_it
             pc_outdoor_ftr_draw(play, common->item_table.block_info_tbl[i].block_x,
                                 common->item_table.block_info_tbl[i].block_z);
         }
+        pc_outdoor_ftr_draw_leaving(play);
     }
 #endif
 }

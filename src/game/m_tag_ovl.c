@@ -763,6 +763,13 @@ static mTG_tag_word_c* mTG_field_creature[] = {
 };
 #endif
 
+#ifdef TARGET_PC
+static mTG_tag_word_c* mTG_field_creature_place[] = {
+    &mTG_tag_word_tukamu,           &mTG_tag_word_nigasu, &mTG_tag_word_field_place_ftr,
+    &mTG_tag_word_zimennioku, &mTG_tag_word_yameru,
+};
+#endif
+
 static mTG_tag_word_c* mTG_catch_item[] = {
     &mTG_tag_word_tukamu,
     &mTG_tag_word_yameru,
@@ -920,6 +927,16 @@ static mTG_tag_word_c* mTG_field_cloth[] = {
 
 static mTG_tag_word_c* mTG_field_cloth_bury[] = {
     &mTG_tag_word_tukamu, &mTG_tag_word_wear, &mTG_tag_word_zimennioku, &mTG_tag_word_zimenniumeru, &mTG_tag_word_yameru,
+};
+
+static mTG_tag_word_c* mTG_field_cloth_place[] = {
+    &mTG_tag_word_tukamu,     &mTG_tag_word_wear,   &mTG_tag_word_field_place_ftr,
+    &mTG_tag_word_zimennioku, &mTG_tag_word_yameru,
+};
+
+static mTG_tag_word_c* mTG_field_cloth_place_bury[] = {
+    &mTG_tag_word_tukamu,     &mTG_tag_word_wear,         &mTG_tag_word_field_place_ftr,
+    &mTG_tag_word_zimennioku, &mTG_tag_word_zimenniumeru, &mTG_tag_word_yameru,
 };
 
 static mTG_tag_word_c* mTG_room_cloth[] = {
@@ -1333,6 +1350,9 @@ static mTG_tag_data_c mTG_label_table[] = {
     { mTG_room_cloth, ARRAY_COUNT(mTG_room_cloth) },                         /* mTG_TYPE_ROOM_CLOTH */
     { mTG_other_cloth, ARRAY_COUNT(mTG_other_cloth) },                       /* mTG_TYPE_OTHER_CLOTH */
     { mTG_field_basket_bury, ARRAY_COUNT(mTG_field_basket_bury) },           /* mTG_TYPE_FIELD_BASKET_BURY */
+    { mTG_field_creature_place, ARRAY_COUNT(mTG_field_creature_place) },     /* mTG_TYPE_FIELD_CREATURE_PLACE */
+    { mTG_field_cloth_place, ARRAY_COUNT(mTG_field_cloth_place) },           /* mTG_TYPE_FIELD_CLOTH_PLACE */
+    { mTG_field_cloth_place_bury, ARRAY_COUNT(mTG_field_cloth_place_bury) }, /* mTG_TYPE_FIELD_CLOTH_PLACE_BURY */
 #endif
 };
 
@@ -4336,6 +4356,18 @@ static void mTG_field_put_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
 }
 
 #ifdef TARGET_PC
+/* The ground that signs and furniture need. */
+extern int mTG_outdoor_ftr_ground_ok(const xyz_t* pos_p) {
+    xyz_t pos = *pos_p;
+
+    pos.y = mCoBG_Wpos2BgUtCenterHeight_AddColumn(pos);
+    return mTG_put_place_check(&pos, FALSE, TRUE) && mTG_check_pos_slope(&pos);
+}
+
+extern int mTG_outdoor_ftr_wall_between(const xyz_t* from_p, const xyz_t* to_p) {
+    return mTG_check_wall_put_pos(from_p, to_p);
+}
+
 /* Stand furniture up outside. Uses the rules for signs: flat ground, clear of paths between acres. */
 static void mTG_field_place_ftr_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     GAME_PLAY* play = (GAME_PLAY*)gamePT;
@@ -4347,7 +4379,7 @@ static void mTG_field_place_ftr_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info
     int i;
 
     for (i = 0; i < count; i++) {
-        if (pc_outdoor_ftr_can_place_at(&pos[i]) && pc_outdoor_ftr_place(item, &pos[i], &player->world.position)) {
+        if (pc_outdoor_ftr_place(item, &pos[i], &player->world.position)) {
             mPr_SetPossessionItem(Now_Private, idx, EMPTY_NO, mPr_ITEM_COND_NORMAL);
             mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
             mTG_close_window(submenu, menu_info, FALSE);
@@ -7344,6 +7376,27 @@ static int mTG_select_tag_decide_item_normal(Submenu* submenu, mActor_name_t ite
                 break;
             case mTG_TYPE_CATCH_ITEM:
                 ret_tag_type = mTG_TYPE_OTHER_CLOTH;
+                break;
+        }
+    }
+
+    /* Anything that stands in a room can stand outside. */
+    if (item_cond == mPr_ITEM_COND_NORMAL && pc_outdoor_ftr_can_edit() && pc_outdoor_ftr_can_place_item(item)) {
+        switch (ret_tag_type) {
+            case mTG_TYPE_FIELD_DEFAULT:
+                ret_tag_type = mTG_TYPE_FIELD_FTR;
+                break;
+            case mTG_TYPE_FIELD_DEFAULT_BURY:
+                ret_tag_type = mTG_TYPE_FIELD_FTR_BURY;
+                break;
+            case mTG_TYPE_FIELD_CLOTH:
+                ret_tag_type = mTG_TYPE_FIELD_CLOTH_PLACE;
+                break;
+            case mTG_TYPE_FIELD_CLOTH_BURY:
+                ret_tag_type = mTG_TYPE_FIELD_CLOTH_PLACE_BURY;
+                break;
+            case mTG_TYPE_FIELD_CREATURE:
+                ret_tag_type = mTG_TYPE_FIELD_CREATURE_PLACE;
                 break;
         }
     }

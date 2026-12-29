@@ -90,10 +90,20 @@ static void Player_actor_BGcheck_Hold(ACTOR* actor) {
     Player_actor_BGcheck_common_type3(actor); 
 }
 
+/* Outside, there is no room to ask. */
+static int Player_actor_judge_furniture_action(xyz_t* pos0, xyz_t* pos1, int ftr_no) {
+#ifdef TARGET_PC
+    if (Common_Get(clip).my_room_clip == NULL) {
+        return pc_outdoor_ftr_judge_player(pos0, pos1);
+    }
+#endif
+    return Common_Get(clip).my_room_clip->judge_player_action_proc(pos0, pos1, ftr_no);
+}
+
 static void Player_actor_request_proc_index_fromHold(ACTOR* actor, GAME* game) {
     PLAYER_ACTOR* player = (PLAYER_ACTOR*)actor;
 
-    if (Common_Get(clip).my_room_clip != NULL) {
+    if (Common_Get(clip).my_room_clip != NULL || Common_Get(field_type) == mFI_FIELDTYPE2_FG) {
         int state;
         xyz_t wpos0;
         xyz_t wpos1;
@@ -103,7 +113,7 @@ static void Player_actor_request_proc_index_fromHold(ACTOR* actor, GAME* game) {
         s16 angle;
 
         ftr_no = player->main_data.hold.ftr_no;
-        state = Common_Get(clip).my_room_clip->judge_player_action_proc(&wpos0, &wpos1, ftr_no);
+        state = Player_actor_judge_furniture_action(&wpos0, &wpos1, ftr_no);
         angle = player->main_data.hold.angle_y;
         pos = &player->main_data.hold.player_pos;
         switch (state) {
