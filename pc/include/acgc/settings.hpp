@@ -80,6 +80,7 @@ struct UserSettings {
         borealis::config::Var<DiscVerificationState> discVerification;
         borealis::config::Var<bool> skipPrelaunch;
         borealis::config::Var<bool> checkForUpdates;
+        borealis::config::Var<std::string> onlineAddress; /* The last friend visited */
 
         explicit Backend(borealis::config::Registry& registry);
     } backend;

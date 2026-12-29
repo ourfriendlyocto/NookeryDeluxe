@@ -19,6 +19,7 @@
 #include "m_card.h"
 #include "m_cpak.h"
 #ifdef TARGET_PC
+#include "pc_online.h"
 #include "pc_town_select.h"
 #endif
 

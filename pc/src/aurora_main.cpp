@@ -14,6 +14,7 @@
 #include "pc_platform.h"
 #include "acgc/game_editor.hpp"
 #include "acgc/game_pointer.hpp"
+#include "acgc/online.hpp"
 #include "aurora_debug.h"
 #include "acgc/app_info.hpp"
 #include "acgc/controller_ports.hpp"
@@ -119,6 +120,7 @@ bool ac_aurora_begin_frame() {
                 pc_speedhack_toggle();
             }
             acgc::ui::handle_event(event->sdl);
+            acgc::ui::online_event(event->sdl);
             acgc::input::pointer_window_event(event->sdl);
         } else if (event->type == AURORA_PAUSED || event->type == AURORA_UNPAUSED) {
             acgc::input::game_pointer().cancel();
@@ -146,6 +148,7 @@ bool ac_aurora_begin_frame() {
 
 void ac_aurora_end_frame() {
     if (s_frame_started) {
+        acgc::online::update();
         acgc::ui::update();
         ac_debug_imgui_draw();
         aurora_end_frame();
@@ -186,6 +189,7 @@ struct PortLogGuard {
 struct SettingsGuard {
     ~SettingsGuard()
     {
+        acgc::online::shutdown();
         acgc::shutdown_settings();
     }
 };

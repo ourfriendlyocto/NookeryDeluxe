@@ -271,6 +271,9 @@ set(PC_SOURCES
     ${PC_ROOT}/src/acgc_texture_replacements.cpp
     ${PC_ROOT}/src/aurora_debug.cpp
     ${PC_ROOT}/src/aurora_main.cpp
+    ${PC_ROOT}/src/ui/station.cpp
+    ${PC_ROOT}/src/acgc_online.cpp
+    ${PC_ROOT}/src/pc_online_player.c
     ${PC_ROOT}/src/aurora_mouse_cursor.cpp
     ${PC_ROOT}/src/aurora_platform.cpp
     ${PC_ROOT}/src/aurora_widescreen.cpp
@@ -512,6 +515,7 @@ target_link_libraries(acgc PRIVATE
     borealis::log
     borealis::ui
     borealis::update
+    borealis::net
     aurora::card
     aurora::core
     aurora::dvd

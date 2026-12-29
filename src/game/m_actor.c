@@ -19,6 +19,7 @@
 #include "m_malloc.h"
 #include "m_common_data.h"
 #ifdef TARGET_PC
+#include "pc_online.h"
 #include "pc_platform.h"
 
 typedef enum mAc_pc_actor_alloc_kind {
@@ -606,6 +607,9 @@ extern void Actor_info_draw_actor(GAME_PLAY* play, Actor_info* actor_info) {
         list++;
     }
 
+#ifdef TARGET_PC
+    pc_online_draw(play);
+#endif
     Light_list_point_draw(play);
 }
 

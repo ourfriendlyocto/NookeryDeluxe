@@ -3802,3 +3802,24 @@ extern void mPlib_Set_change_color_request(void) {
 
     player->change_color_request = TRUE;
 }
+
+#ifdef TARGET_PC
+/* Loads any player's face, as mPlib_change_player_face does for the local one. */
+extern void mPlib_Load_PlayerFace(u8* tex_p, u16* pal_p, int sex, int face_type, int swell, int decoy, int sunburn) {
+    u32 tex_rom_p = mPlib_Get_UseFaceTexRom_p_common(sex, face_type, swell, decoy);
+    u32 pal_rom_p = tex_rom_p + 0xE00;
+
+    if (sunburn > 0 && decoy == FALSE) {
+        u32 idx = mPlib_Get_UseFaceRom_index(sex, face_type, swell, FALSE, mPlayer_USE_FACE_ROM_TYPE_PAL);
+
+        pal_rom_p = mPlib_Get_UseFaceTexRom_p_common(mPr_SEX_FEMALE, mPr_FACE_TYPE7, TRUE, TRUE) + 0xE00 +
+                    (sunburn + idx) * mNW_PALETTE_SIZE;
+    }
+
+    _JW_GetResourceAram(tex_rom_p, tex_p, 0xE00);
+    _JW_GetResourceAram(pal_rom_p, (u8*)pal_p, mNW_PALETTE_SIZE);
+    mPlib_ByteSwapPlayerPalette(pal_p);
+    DCStoreRangeNoSync(tex_p, 0xE00);
+    DCStoreRangeNoSync(pal_p, mNW_PALETTE_SIZE);
+}
+#endif

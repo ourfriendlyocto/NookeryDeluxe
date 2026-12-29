@@ -57,6 +57,7 @@ folder. We support .gci files, you can just use your dolphin save if you are mig
 ## Features
 
 - Native 64-bit Windows, Linux, macOS, Android and iOS support, with Vulkan, D3D12, D3D11 and Metal renderers via Aurora
+- Online visits: talk to Porter at the station to open your gate, or to ride to a friend's town and see each other there
 - Widescreen support
 - Unlocked framerate
 - Borderless acres

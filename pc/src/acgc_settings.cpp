@@ -219,7 +219,8 @@ UserSettings::Backend::Backend(borealis::config::Registry& registry)
     : discPath(registry, "backend.discPath", std::string("game.rvz")),
       discVerification(registry, "backend.discVerification", DiscVerificationState::Unknown),
       skipPrelaunch(registry, "backend.skipPrelaunch", false),
-      checkForUpdates(registry, "backend.checkForUpdates", true)
+      checkForUpdates(registry, "backend.checkForUpdates", true),
+      onlineAddress(registry, "online.address", std::string())
 {
 }
 

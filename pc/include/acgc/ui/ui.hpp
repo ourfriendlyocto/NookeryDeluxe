@@ -22,6 +22,8 @@ bool initialize() noexcept;
 bool initialized() noexcept;
 void shutdown() noexcept;
 void handle_event(const SDL_Event& event) noexcept;
+/* Opens the chat with a friend who is visiting. */
+void online_event(const SDL_Event& event) noexcept;
 void update() noexcept;
 bool dispatching_controller_input() noexcept;
 

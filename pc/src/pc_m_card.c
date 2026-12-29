@@ -25,6 +25,7 @@
 #include "sys_math.h"
 #include "zurumode.h"
 #include "pc_gci.h"
+#include "pc_online.h"
 #include "pc_platform.h"
 #include "pc_settings.h"
 #include "pc_town_select.h"
@@ -1137,4 +1138,65 @@ int mCD_card_format_bg(s32 chan) {
 
 void mCD_PrintErrInfo(gfxprint_t* gfxprint) {
     (void)gfxprint;
+}
+
+/* --- Visits over the network (pc_online.h) --- */
+
+int pc_card_home_land_id(void) {
+    if (!pc_save_ready || !pc_save_loaded || mLd_PlayerManKindCheck()) return 0;
+    return mLd_CheckId(Save_Get(land_info).id) ? Save_Get(land_info).id : 0;
+}
+
+int pc_card_export_town(const char* path) {
+    mCD_keep_mail_c* mail = (mCD_keep_mail_c*)calloc(1, sizeof(mCD_keep_mail_c));
+    mCD_keep_original_c* original = (mCD_keep_original_c*)calloc(1, sizeof(mCD_keep_original_c));
+    mCD_keep_diary_c* diary = (mCD_keep_diary_c*)calloc(1, sizeof(mCD_keep_diary_c));
+    Save* copy = (Save*)malloc(sizeof(Save));
+    int result = FALSE;
+    int i;
+
+    if (pc_card_home_land_id() != 0 && mail != NULL && original != NULL && diary != NULL && copy != NULL) {
+        memcpy(copy, &common_data.save, sizeof(Save));
+
+        /* Mailboxes, letters, diaries and stored designs are nobody else's business. */
+        pc_init_mail_entries(mail);
+        pc_init_original_entries(original);
+        pc_init_diary_entries(diary);
+        for (i = 0; i < PLAYER_NUM; i++) {
+            mMl_clear_mail_box(copy->save.private_data[i].mail, mPr_INVENTORY_MAIL_COUNT);
+            mMl_clear_mail_box(copy->save.homes[i].mailbox, HOME_MAILBOX_SIZE);
+        }
+        mMl_clear_mail_box(copy->save.post_office.mail, mPO_MAIL_STORAGE_SIZE);
+
+        copy->save.save_exist = TRUE;
+        copy->save.save_check.version = mFRm_VERSION;
+        mFRm_SetSaveCheckData(&copy->save.save_check);
+        result = pc_gci_write(path, &copy->save, mail, original, diary);
+    }
+
+    free(copy);
+    free(diary);
+    free(original);
+    free(mail);
+    return result;
+}
+
+int pc_card_b_select_path(const char* path) {
+    mLd_land_info_c land_info;
+    int length;
+
+    if (!pc_save_paths_init() || mLd_PlayerManKindCheck() ||
+        pc_read_gci_land_info(path, &land_info) != PC_SAVE_LOADED || !mLd_CheckId(land_info.id) ||
+        mLd_CheckThisLand(land_info.name, land_info.id)) {
+        return FALSE;
+    }
+
+    length = snprintf(l_card_b_gci_path, sizeof(l_card_b_gci_path), "%s", path);
+    if (length < 0 || length >= (int)sizeof(l_card_b_gci_path)) {
+        l_card_b_gci_path[0] = '\0';
+        return FALSE;
+    }
+    l_card_b_town_selected = TRUE;
+    OSReport("[PC] Card B: a friend's town is the destination\n");
+    return TRUE;
 }
