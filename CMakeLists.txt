@@ -279,6 +279,7 @@ set(PC_SOURCES
     ${PC_ROOT}/src/aurora_widescreen.cpp
     ${PC_ROOT}/src/pc_quicksave.c
     ${PC_ROOT}/src/aurora_vi.cpp
+    ${PC_ROOT}/src/ui/statue_ask.cpp
     ${PC_ROOT}/src/ui/adjust_arrows.cpp
     ${PC_ROOT}/src/ui/bool_button.cpp
     ${PC_ROOT}/src/ui/controller_config.cpp

@@ -86,7 +86,12 @@ typedef struct home_size_info_s {
     /* 0x05 */ u8 statue_ordered : 1;   /* set when statue is ordered from Nook */
     /* 0x05 */ u8 basement_ordered : 1; /* set when basement has been ordered */
     /* 0x05 */ u8 pad_1 : 1;              /* unused? */
+#ifdef TARGET_PC
+    /* 0x05 */ u8 statue_refused : 1;     /* the player told Tom Nook to never build the statue */
+    /* 0x05 */ u8 pad : 3;
+#else
     /* 0x05 */ u8 pad : 4;
+#endif
 } mHm_rmsz_c;
 
 /* sizeof(Haniwa_Item_c) == 8 */

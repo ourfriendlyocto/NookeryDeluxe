@@ -317,6 +317,11 @@
   "settings.video.vsync_help": "Match the game's frame timing to your display's refresh rate.",
   "settings.video.window_size": "Window Size",
 
+  "statue.later": "Not Now",
+  "statue.never": "Never",
+  "statue.prompt": "You've paid off your whole home loan! Tom Nook would like to put up a statue of you in front of the train station. Is that all right?",
+  "statue.title": "A Statue of You",
+  "statue.yes": "Build It!",
   "town_select.damaged": "Damaged town data",
   "town_select.prompt": "Which town would you like to visit?",
   "town_select.title": "All Aboard!"

@@ -1,3 +1,7 @@
+#ifdef TARGET_PC
+#include "pc_statue_ask.h"
+#endif
+
 enum aNSC_action {
     aNSC_ACTION_EMPTY,
     aNSC_ACTION_SAY_HELLO_APPROACH,
@@ -1600,6 +1604,16 @@ static void aNSC_start_wait(NPC_SHOP_COMMON_ACTOR* shop_common, GAME_PLAY* play)
 
 #else
 
+#ifdef TARGET_PC
+/* A paid off house of the largest size, which is when Nook orders the statue */
+static int aNSC_check_statue_due(void) {
+    mHm_rmsz_c* size = &Save_Get(homes)[mHS_get_arrange_idx(Common_Get(player_no))].size_info;
+
+    return size->renew == FALSE && Now_Private->inventory.loan == 0 && size->size == mHm_HOMESIZE_UPPER &&
+           size->size == size->next_size && size->statue_ordered == FALSE && size->statue_refused == FALSE;
+}
+#endif
+
 static int aNSC_get_start_call_msg_no(ACTOR* actorx) {
     int no;
     if (Common_Get(tanuki_shop_status) == mSP_TANUKI_SHOP_STATUS_EVENT) {
@@ -1652,8 +1666,12 @@ static void aNSC_set_talk_info_start_wait(ACTOR* actorx) {
             msg_no = aNSC_MSG_STATUE_BUILT;
             size->statue_ordered = FALSE;
         } else {
+#ifdef TARGET_PC
+            if (aNSC_check_statue_due() && pc_statue_answer() == PC_STATUE_YES) {
+#else
             if (Now_Private->inventory.loan == 0 && size->size == mHm_HOMESIZE_UPPER && size->size == size->next_size &&
                 size->statue_ordered == FALSE) {
+#endif
                 u8 statues_count = Save_Get(num_statues);
                 mHm_hs_c* home_2;
 
@@ -1800,8 +1818,29 @@ static void aNSC_start_wait(NPC_SHOP_COMMON_ACTOR* shop_common, GAME_PLAY* play)
         }
         aNSC_Set_ListenAble(shop_common);
         aNSC_setupAction(shop_common, play, action);
+#ifdef TARGET_PC
+        pc_statue_reset(); /* ask again on the next visit if there is still a reason to */
+#endif
         return;
     }
+
+#ifdef TARGET_PC
+    /* Nook only speaks once he knows if he may build it */
+    if (wait_type == aNSC_WAIT_TYPE_REHOUSE && aNSC_check_statue_due()) {
+        switch (pc_statue_answer()) {
+            case PC_STATUE_NONE:
+                if (play->fb_wipe_mode == WIPE_MODE_NONE && play->fb_fade_type == FADE_TYPE_NONE) {
+                    pc_statue_open();
+                }
+                return;
+            case PC_STATUE_PENDING:
+                return;
+            case PC_STATUE_NEVER:
+                Save_Get(homes)[mHS_get_arrange_idx(Common_Get(player_no))].size_info.statue_refused = TRUE;
+                break;
+        }
+    }
+#endif
 
     proc = (mDemo_REQUEST_PROC)none_proc1;
     switch (wait_type) {
