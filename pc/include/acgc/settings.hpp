@@ -107,6 +107,7 @@ struct UserSettings {
         borealis::config::Var<bool> pillarboxNes;
         borealis::config::Var<bool> fastText;
         borealis::config::Var<TravelMoveOutChance> travelMoveOutChance;
+        borealis::config::Var<bool> townLayoutChoice;
 
         explicit Enhancements(borealis::config::Registry& registry);
     } enhancements;

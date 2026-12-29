@@ -1433,3 +1433,10 @@ extern void mMP_map_ovl_destruct(Submenu* submenu) {
 
     submenu->overlay->map_ovl = NULL;
 }
+
+#ifdef TARGET_PC
+extern void mMP_GetAcreImage(int block_type, u8** texture_p, u16** palette_p) {
+    mMP_dma_texture(texture_p, block_type);
+    *palette_p = l_kan_tizu_pal[l_map_pal[block_type]];
+}
+#endif

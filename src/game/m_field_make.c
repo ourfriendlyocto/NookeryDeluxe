@@ -15,6 +15,7 @@
 #include "m_bgm.h"
 #ifdef TARGET_PC
 #include "pc_bswap.h"
+#include "pc_town_layout.h"
 /* Byte-swap all u16 fields in FG data loaded from big-endian ARAM. */
 static void mFM_ByteSwapFGData(mFM_fg_data_c* data, int count) {
     int ei, zi, xi;
@@ -1466,6 +1467,9 @@ extern void mFM_InitFgCombiSaveData(GAME* game) {
     }
 
     combo_info_p = data_combi_table;
+#ifdef TARGET_PC
+    if (!pc_town_layout_take(l_combiID))
+#endif
     mRF_MakeRandomField(l_combiID, combo_info_p, data_combi_table_number, game);
     mFM_SetBlockKind(g_block_type_p, g_block_kind_p, l_combiID, combo_info_p, BLOCK_TOTAL_NUM);
     mFM_SetCombiTable(combi_table, l_combiID, BLOCK_X_NUM, BLOCK_Z_NUM);

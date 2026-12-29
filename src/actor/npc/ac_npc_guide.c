@@ -11,6 +11,9 @@
 #include "libultra/libultra.h"
 #include "m_bgm.h"
 #include "m_soncho.h"
+#ifdef TARGET_PC
+#include "pc_town_layout.h"
+#endif
 
 enum {
     aNGD_ACTION_ENTER,
@@ -114,6 +117,9 @@ static void aNGD_actor_ct(ACTOR* actorx, GAME* game) {
         player->actor_class.state_bitfield |= ACTOR_STATE_INVISIBLE;
     }
 
+#ifdef TARGET_PC
+    pc_town_layout_reset();
+#endif
     aNGD_setupAction(guide, play, aNGD_ACTION_ENTER);
 
     /* Play train noises sfx repeatedly */
@@ -146,6 +152,9 @@ static void aNGD_actor_init(ACTOR* actorx, GAME* game) {
 
 static void aNGD_actor_draw(ACTOR* actorx, GAME* game) {
     Common_Get(clip).npc_clip->draw_proc(actorx, game);
+#ifdef TARGET_PC
+    pc_town_layout_draw(game);
+#endif
 }
 
 #include "../src/actor/npc/ac_npc_guide_animation.c_inc"

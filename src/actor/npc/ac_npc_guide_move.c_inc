@@ -509,8 +509,18 @@ static void aNGD_sex_select_after(NPC_GUIDE_ACTOR* guide, GAME_PLAY* play) {
 }
 
 static void aNGD_standup_start_wait(NPC_GUIDE_ACTOR* guide, GAME_PLAY* play) {
+#ifdef TARGET_PC
+    int choosing_layout = pc_town_layout_talk(&guide->npc_class.actor_class, &play->game);
+
+#endif
     /* Wait for guide to stop speaking to us */
     if (mDemo_Check(mDemo_TYPE_SPEAK, &guide->npc_class.actor_class) == FALSE) {
+#ifdef TARGET_PC
+        if (choosing_layout) {
+            return;
+        }
+
+#endif
         guide->obj_look_type = aNGD_OBJ_LOOK_TYPE_NORMAL;
         aNGD_setupAction(guide, play, aNGD_ACTION_STANDUP);
     }
@@ -768,6 +778,10 @@ static void aNGD_last_talk_end_wait_init(NPC_GUIDE_ACTOR* guide, GAME_PLAY* play
 static void aNGD_scene_change_wait_init(NPC_GUIDE_ACTOR* guide, GAME_PLAY* play) {
     u8 term;
     int town_day;
+
+#ifdef TARGET_PC
+    pc_town_layout_apply();
+#endif
 
     /* Init next scene transition */
     goto_next_scene(play, 0, 1);

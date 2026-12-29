@@ -5,6 +5,7 @@
 
 #include "ac_birth_control.h"
 #include "dolphin/pad.h"
+#include "pc_town_layout.h"
 #include "m_player_lib.h"
 #include "pc_settings.h"
 #include "borealis/io.hpp"
@@ -242,6 +243,7 @@ UserSettings::Enhancements::Enhancements(borealis::config::Registry& registry)
       borderlessAcres(registry, "gameplay.borderlessAcres", true),
       pillarboxNes(registry, "gameplay.pillarboxNes", true), fastText(registry, "gameplay.fastText", true),
       travelMoveOutChance(registry, "gameplay.travelMoveOutChance", TravelMoveOutChance::Default)
+      , townLayoutChoice(registry, "gameplay.townLayoutChoice", true)
 {
 }
 
@@ -350,6 +352,7 @@ void apply_settings_bridge(bool refreshGameplay)
     g_pc_settings.borderless_acres = current.enhancements.borderlessAcres.get() ? 1 : 0;
     g_pc_settings.nes_aspect = current.enhancements.pillarboxNes.get() ? 1 : 0;
     g_pc_settings.fast_text = current.enhancements.fastText.get() ? 1 : 0;
+    g_pc_town_layout_choice = current.enhancements.townLayoutChoice.get() ? 1 : 0;
     switch (current.enhancements.travelMoveOutChance.get()) {
         case TravelMoveOutChance::Ten:
             g_pc_settings.travel_move_out_chance = 10;

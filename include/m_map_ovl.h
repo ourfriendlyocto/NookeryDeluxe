@@ -120,6 +120,10 @@ struct map_overlay_s {
 extern void mMP_map_ovl_set_proc(Submenu* submenu);
 extern void mMP_map_ovl_construct(Submenu* submenu);
 extern void mMP_map_ovl_destruct(Submenu* submenu);
+#ifdef TARGET_PC
+/* The town map's picture of one acre, by mFM_BLOCK_TYPE_*. */
+extern void mMP_GetAcreImage(int block_type, u8** texture_p, u16** palette_p);
+#endif
 
 #ifdef __cplusplus
 }

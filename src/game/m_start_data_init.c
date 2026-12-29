@@ -624,3 +624,49 @@ extern int mSDI_StartDataInit(GAME* game, int player_no, int init_mode) {
 
     return res;
 }
+
+#ifdef TARGET_PC
+/* The steps of mSDI_StartInitNew and mSDI_StartInitAfter that depend on the layout, in the same order. */
+extern void mSDI_ChangeTownLayout() {
+    Animal_c* animals = Save_Get(animals);
+    int i;
+
+    mFAs_ClearGoodField();
+    bzero(Save_Get(deposit), sizeof(Save_Get(deposit)));
+    Save_Set(dust_flag, FALSE);
+    bzero(Save_GetPointer(island), sizeof(Island_c));
+    mFM_InitFgCombiSaveData(NULL);
+    mSDI_PullTree();
+    mSDI_PullTreeUnderPlayerBlock();
+    mFM_SetBlockKindLoadCombi(NULL);
+    mAGrw_ChangeTree2FruitTree();
+    mAGrw_ChangeTree2Cedar();
+    /* Building houses can move items to the lost and found. */
+    mPB_police_box_init(NULL);
+    Save_Set(island.last_song_to_island, -1);
+    Save_Set(island.last_song_from_island, -1);
+    mISL_init(Save_GetPointer(island));
+    mFI_PullTanukiPathTrees();
+
+    mAGrw_ClearAllShine_Stone();
+    mAGrw_RestoreStoneShine(Common_Get(player_no));
+    mFAs_SetFieldRank();
+
+    /* The same villagers, in new houses. */
+    for (i = 0; i < ANIMAL_NUM_MAX; i++) {
+        animals[i].home_info.block_x = 0xFF;
+        animals[i].home_info.block_z = 0xFF;
+        animals[i].home_info.ut_x = 0xFF;
+        animals[i].home_info.ut_z = 0xFF;
+    }
+    mNpc_InitNpcData();
+    mNpc_InitNpcList(Common_Get(npclist), ANIMAL_NUM_MAX);
+    mNpc_SetNpcList(Common_Get(npclist), animals, ANIMAL_NUM_MAX, mSDI_MALLOC_FLAG_ZELDA);
+    mNpc_InitNpcList(Common_Get(island_npclist), 1);
+    mFM_RenewalReserve();
+    mFM_SetIslandNpcRoomData(NULL, mSDI_MALLOC_FLAG_ZELDA);
+    mNPS_set_all_schedule_area();
+    mNpcW_InitNpcWalk(Common_GetPointer(npc_walk));
+    mISL_RestoreIsland();
+}
+#endif

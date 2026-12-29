@@ -64,6 +64,7 @@ folder. We support .gci files, you can just use your dolphin save if you are mig
 - Dolphin HD texture pack support
 - Full mouse support for walking, inventory and all of the overlays
 - Keyboard support for typing letters
+- Town layout choice: Rover shows four maps on the train to a new town, and you pick one
 - Controller support with hotplug, button remapping and stick deadzones
 - Touch controls on Android/iOS, with a layout editor and vibration
 - Built-in NES emulator that allows loading your own ROMs from the `nes_roms` folder
