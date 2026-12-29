@@ -34,6 +34,7 @@ env:
 jobs:
   build-linux:
     name: Build Linux (GCC ${{matrix.arch}})
+    if: github.repository == 'flyngmt/Nookery' # forks: see deluxe.yml
     runs-on: ${{matrix.runner}}
 
     strategy:
@@ -92,6 +93,7 @@ jobs:
 
   build-apple:
     name: Build Apple (${{matrix.name}})
+    if: github.repository == 'flyngmt/Nookery' # forks: see deluxe.yml
     runs-on: xcode-27
 
     strategy:
@@ -152,6 +154,7 @@ jobs:
 
   build-android:
     name: Build Android (arm64-v8a)
+    if: github.repository == 'flyngmt/Nookery' # forks: see deluxe.yml
     runs-on: ubuntu-latest
 
     env:
@@ -205,6 +208,7 @@ jobs:
 
   build-windows:
     name: Build Windows (MSVC ${{matrix.arch}})
+    if: github.repository == 'flyngmt/Nookery' # forks: see deluxe.yml
     runs-on: windows-latest
 
     strategy:

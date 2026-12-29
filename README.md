@@ -2,6 +2,11 @@
     <img src="assets/nookery-logo.png" alt="Nookery" width="800">
 </div>
 
+> [!NOTE]
+> **Nookery Deluxe** is a fork of [Nookery](https://github.com/flyngmt/Nookery) with extra features, many of them inspired
+> by Animal Crossing Deluxe. Ready-made versions for Windows and Mac are on this repository's
+> [Releases](https://github.com/ourfriendlyocto/NookeryDeluxe/releases) page.
+
 Nookery (formerly known as ACGC-PC-Port) is a native Windows/Linux/macOS/Android/iOS port of Animal Crossing (GameCube), based on the
 [ac-decomp](https://github.com/ACreTeam/ac-decomp) decompilation.
 

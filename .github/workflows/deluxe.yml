@@ -1,0 +1,98 @@
+# Builds the game on GitHub's own computers after every update, and puts the result on the Releases page.
+name: Deluxe
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deluxe
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  SCCACHE_GHA_ENABLED: "true"
+  RUSTC_WRAPPER: "sccache"
+
+jobs:
+  windows:
+    if: github.repository != 'flyngmt/Nookery'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      - uses: TheMrMilchmann/setup-msvc-dev@v4
+        with:
+          arch: x64
+      - uses: mozilla-actions/sccache-action@v0.0.11
+      - run: cmake --preset x-windows-ci
+      - run: cmake --build --preset x-windows-ci
+      - name: Package
+        working-directory: build/install
+        run: 7z a -tzip ../NookeryDeluxe-Windows.zip * '-x!debug.7z' '-xr!*.pdb'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: build/NookeryDeluxe-Windows.zip
+          if-no-files-found: error
+
+  mac:
+    if: github.repository != 'flyngmt/Nookery'
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: x-macos-ci-arm64
+            file: NookeryDeluxe-Mac-AppleSilicon.zip
+          - preset: x-macos-ci-x86_64
+            file: NookeryDeluxe-Mac-Intel.zip
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      - uses: mozilla-actions/sccache-action@v0.0.11
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }}
+      - name: Package
+        working-directory: build/install
+        run: ditto -c -k --norsrc --noextattr --noacl --keepParent Nookery.app "../${{ matrix.file }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.preset }}
+          path: build/${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    needs: [windows, mac]
+    if: ${{ !cancelled() && github.repository != 'flyngmt/Nookery' && (needs.windows.result == 'success' || needs.mac.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          path: files
+          merge-multiple: true
+      - name: Put the files on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "The newest build, made automatically from the latest changes."
+            echo
+            echo "- **Windows**: NookeryDeluxe-Windows.zip"
+            echo "- **Mac with an M-series chip**: NookeryDeluxe-Mac-AppleSilicon.zip"
+            echo "- **Mac with an Intel chip**: NookeryDeluxe-Mac-Intel.zip"
+            echo
+            echo "No game files are included. You need your own disc image of the USA version of Animal Crossing."
+            echo
+            echo "Latest change: $(git log -1 --format=%s)"
+          } > notes.md
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest files/* --target "$GITHUB_SHA" --title "Newest build" --notes-file notes.md
