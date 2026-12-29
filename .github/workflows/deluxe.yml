@@ -26,6 +26,9 @@ jobs:
         with:
           fetch-depth: 0
           submodules: recursive
+      # The version counts the changes since Nookery 1.0.0. Forks do not get the tag.
+      - run: git tag v1.0.0 79f870a30b2f0743994d2ba2ead22e8f1c1e55f7 || true
+        shell: bash
       - uses: TheMrMilchmann/setup-msvc-dev@v4
         with:
           arch: x64
@@ -57,6 +60,9 @@ jobs:
         with:
           fetch-depth: 0
           submodules: recursive
+      # The version counts the changes since Nookery 1.0.0. Forks do not get the tag.
+      - run: git tag v1.0.0 79f870a30b2f0743994d2ba2ead22e8f1c1e55f7 || true
+        shell: bash
       - uses: mozilla-actions/sccache-action@v0.0.11
       - run: cmake --preset ${{ matrix.preset }}
       - run: cmake --build --preset ${{ matrix.preset }}
@@ -77,6 +83,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # The version counts the changes since Nookery 1.0.0. Forks do not get the tag.
+      - run: git tag v1.0.0 79f870a30b2f0743994d2ba2ead22e8f1c1e55f7 || true
+        shell: bash
       - uses: actions/download-artifact@v7
         with:
           path: files
