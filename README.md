@@ -66,7 +66,10 @@ folder. We support .gci files, you can just use your dolphin save if you are mig
 - Widescreen support
 - Unlocked framerate
 - Borderless acres
-- Outdoor furniture: choose Place on simple one-tile furniture, A to turn it (no tool in hand), B to pick it up
+- Outdoor furniture: choose Place on anything that can stand in a room, shirts, fish and tools included. Tap A to turn it or switch it on, hold A to push, pull or turn it as indoors, B to pick it up
+- Keyboard shortcuts for the pockets, the map, picking up, each tool and more, which you can change under Settings > Shortcuts
+- Kick holes shut without a shovel
+- Speech bubbles, pockets and town map in the style of New Horizons, under Settings > Video > Game Menu Style
 - Dolphin HD texture pack support
 - Full mouse support for walking, inventory and all of the overlays
 - Keyboard support for typing letters

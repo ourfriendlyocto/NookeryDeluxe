@@ -15,7 +15,7 @@
 static MY_ROOM_ACTOR l_outdoor_room;
 static FTR_ACTOR l_outdoor_ftr[aMR_OUTDOOR_FTR_NUM];
 static u8 l_outdoor_used[aMR_OUTDOOR_FTR_NUM];
-static ATTRIBUTE_ALIGN(32) u8 l_outdoor_bank[aMR_OUTDOOR_FTR_NUM][aMR_FTR_BANK_SIZE];
+ATTRIBUTE_ALIGN(32) static u8 l_outdoor_bank[aMR_OUTDOOR_FTR_NUM][aMR_FTR_BANK_SIZE];
 
 static void aMR_OutdoorFamicomMove(FTR_ACTOR* ftr_actor, ACTOR* my_room_actor, GAME* game, int rom_no,
                                    int agb_rom_no) {

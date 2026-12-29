@@ -75,6 +75,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v7
         with:
           path: files
@@ -83,6 +85,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # The same number as the game shows on its first screen, which is how the game knows that there is an update.
+          # No v in front, because the builds look for the nearest tag that has one.
+          version=$(git describe --tags --long --match 'v*' | sed -E 's/^v//; s/-g[0-9a-f]+$//')
+          old=$(gh release list --json tagName --jq '.[].tagName')
           {
             echo "The newest build, made automatically from the latest changes."
             echo
@@ -94,5 +100,5 @@ jobs:
             echo
             echo "Latest change: $(git log -1 --format=%s)"
           } > notes.md
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest files/* --target "$GITHUB_SHA" --title "Newest build" --notes-file notes.md
+          for tag in $old; do gh release delete "$tag" --yes --cleanup-tag; done
+          gh release create "$version" files/* --target "$GITHUB_SHA" --title "Nookery Deluxe $version" --notes-file notes.md --latest

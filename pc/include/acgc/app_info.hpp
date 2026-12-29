@@ -12,8 +12,8 @@ namespace acgc {
 inline constexpr borealis::AppInfo AppInfo{
     .orgName = {},
     .appName = "Nookery",
-    .githubOwner = "flyngmt",
-    .githubRepo = "ACGC-PC-Port",
+    .githubOwner = "ourfriendlyocto",
+    .githubRepo = "NookeryDeluxe",
     .discordApplicationId = ACGC_DISCORD_APPLICATION_ID,
 };
 
