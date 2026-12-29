@@ -56,6 +56,15 @@ static void Player_actor_ChangeFGNumber_Remove_grass(ACTOR* actorx, GAME* game) 
                                                mCoBG_Wpos2Attribute(*grass_pos_p, NULL), 8);
                     Player_actor_sound_zassou_nuku(grass_pos_p);
                     Player_actor_set_viblation_Remove_grass();
+#ifdef TARGET_PC
+                } else if (mFI_CheckItemNoHole(*fg_p)) {
+                    /* Scoop the soil back in by hand */
+                    Common_Get(clip).bg_item_clip->bury_hole_effect_entry_proc(EMPTY_NO, target_pos_p, 46);
+                    eEC_CLIP->effect_make_proc(eEC_EFFECT_DIG_HOLE, *target_pos_p, 2, actorx->shape_info.rotation.y,
+                                               game, RSV_NO, mCoBG_Wpos2Attribute(*target_pos_p, NULL), 4);
+                    Player_actor_sound_scoop_umeru(actorx);
+                    Player_actor_set_viblation_Fill_scoop();
+#endif
                 }
             }
         }

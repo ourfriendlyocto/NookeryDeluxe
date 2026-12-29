@@ -7514,6 +7514,37 @@ static void Player_actor_Request_main_refuse_pickup_all(GAME* game, int refuse_p
     mDemo_Request(mDemo_TYPE_REPORT, actorx, &Player_actor_Refuse_pickup_demo_ct);
 }
 
+#ifdef TARGET_PC
+/* Pressing B in front of a hole closes it without a shovel, with the weeding animation. This needs the player to be
+ * standing, because B is also held to run, and a shovel already does the job with A. */
+static int Player_actor_CheckAndRequest_main_fill_hole_by_hand(GAME* game) {
+    ACTOR* actorx = GET_PLAYER_ACTOR_GAME_ACTOR(game);
+    PLAYER_ACTOR* player = (PLAYER_ACTOR*)actorx;
+    s16 angle_y = actorx->shape_info.rotation.y;
+    xyz_t pos = actorx->world.position;
+    mActor_name_t* fg_p;
+    mActor_name_t item;
+
+    if (player->now_main_index != mPlayer_INDEX_WAIT || mPlayer_ITEM_IS_SHOVEL(player->item_kind)) {
+        return FALSE;
+    }
+
+    pos.x += sin_s(angle_y) * mFI_UT_WORLDSIZE_X_F;
+    pos.z += cos_s(angle_y) * mFI_UT_WORLDSIZE_Z_F;
+    fg_p = mFI_GetUnitFG(pos);
+    if (fg_p == NULL || !mFI_CheckItemNoHole(*fg_p)) {
+        return FALSE;
+    }
+
+    /* The shovel's own checks for height, walls and anyone standing there */
+    if (mPlib_Check_scoop_after(game, &pos, &item, NULL, FALSE) != mPlayer_INDEX_FILL_SCOOP) {
+        return FALSE;
+    }
+
+    return Player_actor_request_main_remove_grass(game, &pos, &pos);
+}
+#endif
+
 static int Player_actor_CheckAndRequest_main_pickup_all(GAME* game) {
     int field_type = Common_Get(field_type);
 
@@ -7622,6 +7653,12 @@ static int Player_actor_CheckAndRequest_main_pickup_all(GAME* game) {
                     }
                 }
             }
+#ifdef TARGET_PC
+            else if (field_type == mFI_FIELDTYPE2_FG && mEv_IsNotTitleDemo() &&
+                     Player_actor_CheckAndRequest_main_fill_hole_by_hand(game)) {
+                return TRUE;
+            }
+#endif
         }
     }
 
