@@ -25,6 +25,13 @@
 #include <vector>
 
 #if defined(_WIN32)
+/* Otherwise Windows turns min and max into macros, which breaks std::min */
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <WinSock2.h>
 #include <WS2tcpip.h>
 #else
@@ -170,7 +177,7 @@ std::vector<u8> to_game_text(std::string_view text, size_t limit) {
 
 void add_notice(std::span<const u8> text) {
     Notice notice;
-    notice.length = static_cast<int>(std::min(text.size(), notice.text.size()));
+    notice.length = static_cast<int>((std::min)(text.size(), notice.text.size()));
     std::copy_n(text.begin(), notice.length, notice.text.begin());
     notice.until = SDL_GetTicks() + kNoticeMs;
     sNotices.push_back(notice);
@@ -498,7 +505,7 @@ void say_hello() {
     hello.magic = kMagic;
     hello.version = kVersion;
     hello.landId = static_cast<uint16_t>(pc_card_home_land_id());
-    std::memcpy(hello.code, sJoinCode.data(), std::min<size_t>(sJoinCode.size(), kCodeLength));
+    std::memcpy(hello.code, sJoinCode.data(), (std::min<size_t>)(sJoinCode.size(), kCodeLength));
     pc_online_local_name(hello.name, sizeof(hello.name));
     send_to(sPeer.socket, Message::Hello, bytes_of(hello));
 }

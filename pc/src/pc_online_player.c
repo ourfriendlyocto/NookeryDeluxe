@@ -1,3 +1,4 @@
+#include <stdarg.h>
 #include "pc_online.h"
 
 #include "ac_t_umbrella.h"
