@@ -30,6 +30,9 @@
 #include "m_vibctl.h"
 #include "types.h"
 #include "ac_train_door.h"
+#ifdef TARGET_PC
+#include "pc_platform.h"
+#endif
 static void aNM2_actor_ct(ACTOR* actorx, GAME* game);
 static void aNM2_actor_save(ACTOR* actorx, GAME* game);
 static void aNM2_actor_dt(ACTOR* actorx, GAME* game);

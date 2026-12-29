@@ -441,6 +441,11 @@ typedef struct inventory_icon_info_s {
 
 extern u8 inv_win_mark_tex[];
 
+#ifdef TARGET_PC
+/* The disc's icons are 32 pixels wide, the basket for piles of food is 64 */
+static int mSM_icon_size = 32;
+#endif
+
 static void mSM_set_dl_item(GRAPH* graph, f32 x, f32 y, f32 scale, mSM_inventory_icon_info_c* icon_info, u16* palette,
                             u8 l, rgba_t* color, int draw_shadow, int draw_mark) {
     f32 rect_xh;
@@ -473,7 +478,11 @@ static void mSM_set_dl_item(GRAPH* graph, f32 x, f32 y, f32 scale, mSM_inventory
     gDPSetTextureLUT(POLY_OPA_DISP++, G_TT_RGBA16);
     gDPSetTexturePersp(POLY_OPA_DISP++, G_TP_NONE);
     gDPLoadTLUT_Dolphin(POLY_OPA_DISP++, 15, 16, 1, palette);
+#ifdef TARGET_PC
+    gDPSetTextureImage_Dolphin(POLY_OPA_DISP++, G_IM_FMT_CI, G_IM_SIZ_4b, mSM_icon_size, mSM_icon_size, icon_info->tex);
+#else
     gDPSetTextureImage_Dolphin(POLY_OPA_DISP++, G_IM_FMT_CI, G_IM_SIZ_4b, 32, 32, icon_info->tex);
+#endif
     gDPSetTile_Dolphin(POLY_OPA_DISP++, G_DOLPHIN_TLUT_DEFAULT_MODE, G_TX_RENDERTILE, 15, GX_MIRROR, GX_MIRROR,
                        GX_CLAMP, GX_CLAMP);
 
@@ -489,8 +498,14 @@ static void mSM_set_dl_item(GRAPH* graph, f32 x, f32 y, f32 scale, mSM_inventory
         rect_xh = x + mod;
         rect_yh = y + mod;
 
+#ifdef TARGET_PC
+        POLY_OPA_DISP = gfx_gSPScisTextureRectangle1(
+            POLY_OPA_DISP, x * 4.0f, y * 4.0f, rect_xh * 4.0f, rect_yh * 4.0f, G_TX_RENDERTILE, 0, 0,
+            scale_factor * mSM_icon_size / 32, scale_factor * mSM_icon_size / 32);
+#else
         POLY_OPA_DISP = gfx_gSPScisTextureRectangle1(POLY_OPA_DISP, x * 4.0f, y * 4.0f, rect_xh * 4.0f, rect_yh * 4.0f,
                                                      G_TX_RENDERTILE, 0, 0, scale_factor, scale_factor);
+#endif
     }
 
     if (draw_mark) {
@@ -936,6 +951,32 @@ extern u8 inv_mwin_cabu3_tex[];
 
 extern u16 inv_mwin_2cabu1_pal[];
 extern u8 inv_mwin_2cabu1_tex[];
+
+#ifdef TARGET_PC
+/* A pile of food: a basket with two of them in it, and how many there are in the corner */
+static void mSM_draw_food_stack(GRAPH* graph, f32 pos_x, f32 pos_y, f32 scale, mActor_name_t item,
+                                mSM_inventory_icon_info_c* food, u8 l, rgba_t* color, int shadow_flag, int mark_flag) {
+    mSM_inventory_icon_info_c icon;
+
+    mSM_icon_size = PC_FOOD_ICON_SIZE;
+    pc_food_icon_get(PC_FOOD_ICON_BACK, &icon.pal, &icon.tex);
+    mSM_set_dl_item(graph, pos_x, pos_y, scale, &icon, icon.pal, l, color, shadow_flag, FALSE);
+    mSM_icon_size = 32;
+    mSM_set_dl_item(graph, pos_x - 4.0f * scale, pos_y + 2.0f * scale, scale * 0.55f, food, food->pal, l, color,
+                    shadow_flag, FALSE);
+    mSM_set_dl_item(graph, pos_x + 4.0f * scale, pos_y + 2.0f * scale, scale * 0.55f, food, food->pal, l, color,
+                    shadow_flag, FALSE);
+    mSM_icon_size = PC_FOOD_ICON_SIZE;
+    pc_food_icon_get(PC_FOOD_ICON_FRONT, &icon.pal, &icon.tex);
+    mSM_set_dl_item(graph, pos_x, pos_y, scale, &icon, icon.pal, l, color, shadow_flag, mark_flag);
+    if (!shadow_flag) {
+        pc_food_icon_get(PC_FOOD_COUNT(item), &icon.pal, &icon.tex);
+        mSM_set_dl_item(graph, pos_x + 2.0f * scale, pos_y - 1.0f * scale, scale, &icon, icon.pal, l, color, FALSE,
+                        FALSE);
+    }
+    mSM_icon_size = 32;
+}
+#endif
 
 static void mSM_draw_item(GRAPH* graph, f32 pos_x, f32 pos_y, f32 scale, mActor_name_t item, int present_flag,
                           int color_flag, int anim_frame, int shadow_flag, int mark_flag) {
@@ -1525,6 +1566,12 @@ static void mSM_draw_item(GRAPH* graph, f32 pos_x, f32 pos_y, f32 scale, mActor_
     }
 
     if (icon != NULL) {
+#ifdef TARGET_PC
+        if (!present_flag && PC_FOOD_IS_STACK(item)) {
+            mSM_draw_food_stack(graph, pos_x, pos_y, scale, item, icon, l, &color, shadow_flag, mark_flag);
+            return;
+        }
+#endif
         mSM_set_dl_item(graph, pos_x, pos_y, scale, icon, palette, l, &color, shadow_flag, mark_flag);
     }
 }

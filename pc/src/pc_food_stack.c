@@ -3,6 +3,8 @@
 #include "m_common_data.h"
 #include "m_private.h"
 
+#include "pc_food_icons.inc"
+
 mActor_name_t pc_food_stack_make(mActor_name_t base, int count) {
     if (count <= 0) {
         return EMPTY_NO;
@@ -49,4 +51,17 @@ int pc_food_stack_split_one(int idx) {
                           mPr_ITEM_COND_NORMAL);
     Now_Private->inventory.pockets[idx] = PC_FOOD_BASE(item);
     return TRUE;
+}
+
+void pc_food_icon_get(int which, u16** pal, u8** tex) {
+    if (which == PC_FOOD_ICON_BACK) {
+        *pal = basket_back_pal;
+        *tex = basket_back_tex;
+    } else if (which == PC_FOOD_ICON_FRONT) {
+        *pal = basket_front_pal;
+        *tex = basket_front_tex;
+    } else {
+        *pal = number_pal;
+        *tex = number_tex[which < PC_FOOD_STACK_MAX ? which - 2 : PC_FOOD_STACK_MAX - 2];
+    }
 }

@@ -165,7 +165,7 @@ static void aID_decide_house(INTRO_DEMO_ACTOR* intro_demo, GAME_PLAY* play) {
 }
 
 #ifdef TARGET_PC
-/* The player talked Nook out of the part-time job, so end it the way aID_first_job() does when it is done.
+/* The player turned down Nook's part-time job, so end it the way aID_first_job() does when it is done.
  * The map is what the third job would have handed over. The end-of-job cheer is left out, because it
  * plays when the player next walks out of a building. */
 static void aID_skip_first_job(INTRO_DEMO_ACTOR* intro_demo, GAME_PLAY* play) {
@@ -173,6 +173,7 @@ static void aID_skip_first_job(INTRO_DEMO_ACTOR* intro_demo, GAME_PLAY* play) {
     mEv_UnSetFirstJob();
     mTM_off_renew_time(1);
     Common_Set(map_flag, TRUE);
+    Now_Private->inventory.loan = PC_SKIP_JOB_LOAN;
 
     /* No "find the shop" music: let the normal field music follow the fade out. */
     if (intro_demo->first_field_bgm_state == 1) {

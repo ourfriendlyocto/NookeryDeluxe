@@ -2,6 +2,9 @@
 
 #include "m_play.h"
 #include "m_common_data.h"
+#ifdef TARGET_PC
+#include "pc_platform.h"
+#endif
 #include "ac_train_door.h"
 #include "m_player_lib.h"
 #include "m_font.h"

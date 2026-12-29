@@ -34,6 +34,13 @@ int pc_food_stack_find_pocket(mActor_name_t item, mActor_name_t* stacked);
 /* Leaves one in this pocket and moves the rest to a free one. FALSE when there is none. */
 int pc_food_stack_split_one(int idx);
 
+/* The pictures for a pile in the pockets, square and with 16 colors: the basket's two halves, or the number for this
+ * count */
+#define PC_FOOD_ICON_SIZE 64
+#define PC_FOOD_ICON_BACK 0
+#define PC_FOOD_ICON_FRONT 1
+void pc_food_icon_get(int which, u16** pal, u8** tex);
+
 #ifdef __cplusplus
 }
 #endif

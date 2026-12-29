@@ -63,9 +63,6 @@ static void aNRG_demo_end_wait_talk_proc(NPC_RCN_GUIDE_ACTOR* rcn_guide, GAME_PL
 
         aNRG_set_shop_address(rcn_guide);
         rcn_guide->next_think_idx = aNRC_THINK_EXIT_TURN;
-#ifdef TARGET_PC
-        pc_skip_job_paid();
-#endif
         mMsg_request_main_appear_wait_type1(msg_p);
         mMsg_Set_ForceNext(msg_p);
         aNRG_demand_payment_change_talk_proc(rcn_guide, aNRG_TALK_FINISHED);
@@ -119,11 +116,6 @@ static void aNRG_set_force_talk_info(ACTOR* actorx) {
     if (talk_idx == 0) {
         mBGMPsComp_make_ps_quiet(0);
     }
-#ifdef TARGET_PC
-    if (talk_idx == aNRG_FORCE_TALK_HOUSE_VACANT) {
-        pc_skip_job_talk();
-    }
-#endif
 }
 
 static void aNRG_force_talk_request(ACTOR* actorx, GAME* game) {
