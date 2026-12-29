@@ -429,7 +429,7 @@ static void aBC_actor_move(ACTOR* actorx, GAME* game) {
 
     birth_control->move_actor_data = mFI_MoveActorListDma(bx, bz);
     if (birth_control->move_actor_data != NULL) {
-      bcopy(birth_control->move_actor_data, birth_control->move_actor_list, sizeof(birth_control->move_actor_list));
+      memcpy(birth_control->move_actor_list, birth_control->move_actor_data, sizeof(birth_control->move_actor_list));
       birth_control->move_actor_data = birth_control->move_actor_list;
     }
 

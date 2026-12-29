@@ -1481,7 +1481,7 @@ static void mCL_catalog_ovl_init(Submenu* submenu) {
 
 #ifdef TARGET_PC
     for (j = 0; j < mCL_MENU_NUM; j++) {
-        bcopy(catalog_ovl->menu_data[j].item_list, mCL_own_order[j], sizeof(mCL_own_order[j]));
+        memcpy(mCL_own_order[j], catalog_ovl->menu_data[j].item_list, sizeof(mCL_own_order[j]));
     }
     mCL_apply_order(catalog_ovl);
 #endif
