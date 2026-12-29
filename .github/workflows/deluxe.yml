@@ -21,6 +21,14 @@ jobs:
   windows:
     if: github.repository != 'flyngmt/Nookery'
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - msvc: x64
+            file: NookeryDeluxe-Windows.zip
+          - msvc: amd64_arm64
+            file: NookeryDeluxe-Windows-ARM.zip
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,17 +39,17 @@ jobs:
         shell: bash
       - uses: TheMrMilchmann/setup-msvc-dev@v4
         with:
-          arch: x64
+          arch: ${{ matrix.msvc }}
       - uses: mozilla-actions/sccache-action@v0.0.11
       - run: cmake --preset x-windows-ci
       - run: cmake --build --preset x-windows-ci
       - name: Package
         working-directory: build/install
-        run: 7z a -tzip ../NookeryDeluxe-Windows.zip * '-x!debug.7z' '-xr!*.pdb'
+        run: 7z a -tzip ../${{ matrix.file }} * '-x!debug.7z' '-xr!*.pdb'
       - uses: actions/upload-artifact@v7
         with:
-          name: windows
-          path: build/NookeryDeluxe-Windows.zip
+          name: ${{ matrix.file }}
+          path: build/${{ matrix.file }}
           if-no-files-found: error
 
   mac:
@@ -57,6 +65,9 @@ jobs:
           - preset: x-macos-ci-x86_64
             runner: macos-15-intel
             file: NookeryDeluxe-Mac-Intel.zip
+          - preset: x-ios-ci
+            runner: macos-latest
+            file: NookeryDeluxe-iPhone-iPad.ipa
     steps:
       - uses: actions/checkout@v7
         with:
@@ -75,16 +86,112 @@ jobs:
       - run: cmake --build --preset ${{ matrix.preset }}
       - name: Package
         working-directory: build/install
-        run: ditto -c -k --norsrc --noextattr --noacl --keepParent Nookery.app "../${{ matrix.file }}"
+        run: |
+          if [ "${{ matrix.preset }}" = x-ios-ci ]; then
+            mkdir Payload
+            cp -R Nookery.app Payload/
+            zip -qry "../${{ matrix.file }}" Payload
+          else
+            ditto -c -k --norsrc --noextattr --noacl --keepParent Nookery.app "../${{ matrix.file }}"
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.preset }}
           path: build/${{ matrix.file }}
           if-no-files-found: error
 
+  linux:
+    if: github.repository != 'flyngmt/Nookery'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            file: NookeryDeluxe-Linux.AppImage
+          - runner: ubuntu-24.04-arm
+            file: NookeryDeluxe-Linux-ARM.AppImage
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      # The version counts the changes since Nookery 1.0.0. Forks do not get the tag.
+      - run: git tag v1.0.0 79f870a30b2f0743994d2ba2ead22e8f1c1e55f7 || true
+        shell: bash
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y install mold libfuse2t64 zlib1g-dev libpng-dev libfreetype-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev libusb-1.0-0-dev \
+            libx11-dev libx11-xcb-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+            libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libegl-dev libgles-dev \
+            libgl-dev libdrm-dev libgbm-dev libibus-1.0-dev
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
+      - run: cmake --preset x-linux-ci
+      - run: cmake --build --preset x-linux-ci
+      - name: Package
+        run: |
+          ci/build-appimage.sh
+          mv build/install/Nookery-*.AppImage "build/${{ matrix.file }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.file }}
+          path: build/${{ matrix.file }}
+          if-no-files-found: error
+
+  # Android only installs signed apps, and only updates one that was signed with the same key. The key is the secret
+  # ANDROID_KEY of this repository. Without it the app is built, to see whether it still can be, but not published.
+  android:
+    if: github.repository != 'flyngmt/Nookery'
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_NDK_VERSION: "30.0.16248370"
+      ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      # The version counts the changes since Nookery 1.0.0. Forks do not get the tag.
+      - run: git tag v1.0.0 79f870a30b2f0743994d2ba2ead22e8f1c1e55f7 || true
+        shell: bash
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;${ANDROID_NDK_VERSION}"
+      - uses: mozilla-actions/sccache-action@v0.0.11
+      - run: cmake --preset x-android-ci-arm64
+      - run: cmake --build --preset x-android-ci-arm64
+      - name: Build the app
+        working-directory: platforms/android
+        run: ./gradlew :app:assembleRelease
+      - name: Sign
+        if: env.ANDROID_KEY != ''
+        run: |
+          printf %s "$ANDROID_KEY" | base64 -di > "$RUNNER_TEMP/key.p12"
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/zipalign" -P 16 -f 4 \
+            platforms/android/app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk build/aligned.apk
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-type PKCS12 --ks-key-alias nookery \
+            --ks-pass pass:nookery --out build/NookeryDeluxe-Android.apk build/aligned.apk
+          rm "$RUNNER_TEMP/key.p12"
+      - uses: actions/upload-artifact@v7
+        if: env.ANDROID_KEY != ''
+        with:
+          name: android
+          path: build/NookeryDeluxe-Android.apk
+          if-no-files-found: error
+
   release:
-    needs: [windows, mac]
-    if: ${{ !cancelled() && github.repository != 'flyngmt/Nookery' && (needs.windows.result == 'success' || needs.mac.result == 'success') }}
+    needs: [windows, mac, linux, android]
+    if: ${{ !cancelled() && github.repository != 'flyngmt/Nookery' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -105,13 +212,14 @@ jobs:
           # No v in front, because the builds look for the nearest tag that has one.
           version=$(git describe --tags --long --match 'v*' | sed -E 's/^v//; s/-g[0-9a-f]+$//')
           old=$(gh release list --json tagName --jq '.[].tagName')
-          # GitHub sometimes has no Mac to spare. Then the file from last time stays until the next build.
+          # GitHub sometimes has no Mac to spare, or a build fails. Then the file from last time stays until the next build.
+          mkdir -p files
           kept=""
           for tag in $old; do
             mkdir -p before
             gh release download "$tag" --dir before --skip-existing || true
           done
-          for file in before/*.zip; do
+          for file in before/*; do
             name=$(basename "$file")
             if [ -f "$file" ] && [ ! -f "files/$name" ]; then
               mv "$file" files/
@@ -121,9 +229,15 @@ jobs:
           {
             echo "The newest build, made automatically from the latest changes."
             echo
-            echo "- **Windows**: NookeryDeluxe-Windows.zip"
-            echo "- **Mac with an M-series chip**: NookeryDeluxe-Mac-AppleSilicon.zip"
-            echo "- **Mac with an Intel chip**: NookeryDeluxe-Mac-Intel.zip"
+            line() { if [ -f "files/$2" ]; then echo "- **$1**: $2"; fi; }
+            line "Windows" NookeryDeluxe-Windows.zip
+            line "Windows on an ARM chip" NookeryDeluxe-Windows-ARM.zip
+            line "Mac with an M-series chip" NookeryDeluxe-Mac-AppleSilicon.zip
+            line "Mac with an Intel chip" NookeryDeluxe-Mac-Intel.zip
+            line "Android" NookeryDeluxe-Android.apk
+            line "iPhone and iPad, needs a sideloading app such as AltStore" NookeryDeluxe-iPhone-iPad.ipa
+            line "Linux and Steam Deck" NookeryDeluxe-Linux.AppImage
+            line "Linux on an ARM chip" NookeryDeluxe-Linux-ARM.AppImage
             echo
             echo "No game files are included. You need your own disc image of the USA version of Animal Crossing."
             echo

@@ -1,0 +1,36 @@
+# GitHub gives up on a build when it has no Mac to spare for 15 minutes. This asks again.
+name: Deluxe retry
+
+on:
+  workflow_run:
+    workflows: [Deluxe]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    if: github.repository != 'flyngmt/Nookery' && github.event.workflow_run.run_attempt < 20
+    runs-on: ubuntu-latest
+    steps:
+      - name: Try again if a computer was missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          BUILT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)
+          if [ "$newest" != "$BUILT" ]; then
+            echo "There is a newer version."
+            exit 0
+          fi
+          missing=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0)] | length')
+          echo "$missing builds never got a computer."
+          if [ "$missing" -gt 0 ]; then
+            sleep 120
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs"
+          fi

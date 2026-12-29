@@ -9,7 +9,7 @@ ext.borealisAndroid = [
     borealisDir: borealisDir,
     propertiesFile: new File(acpcRepoDir, 'build/android-arm64/borealis-android.properties'),
     namespace: 'com.flyngmt.nookery',
-    applicationId: 'com.flyngmt.nookery',
+    applicationId: 'com.ourfriendlyocto.nookerydeluxe',
     abis: ['arm64-v8a'],
     assets: [
         [
