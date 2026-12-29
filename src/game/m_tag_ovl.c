@@ -487,6 +487,21 @@ static mTG_tag_word_c mTG_tag_word_dump_mail_mark_conf = {
     &mTG_dump_mail_mark_conf_proc,
 };
 
+#ifdef TARGET_PC
+static void mTG_mail_mark_gifts_proc(Submenu*, mSM_MenuInfo_c*);
+static void mTG_mail_mark_read_proc(Submenu*, mSM_MenuInfo_c*);
+
+static mTG_tag_word_c mTG_tag_word_mail_mark_gifts = {
+    "Take All Gifts  ",
+    &mTG_mail_mark_gifts_proc,
+};
+
+static mTG_tag_word_c mTG_tag_word_mail_mark_read = {
+    "Mark All Read   ",
+    &mTG_mail_mark_read_proc,
+};
+#endif
+
 static mTG_tag_word_c mTG_tag_word_dump_mail_mark_exe = {
     "Yes             ",
     &mTG_dump_mail_mark_exe_proc,
@@ -998,6 +1013,15 @@ static mTG_tag_word_c* mTG_cpack_mail_mark[] = {
     &mTG_tag_word_yameru,
 };
 
+#ifdef TARGET_PC
+static mTG_tag_word_c* mTG_inv_mail_mark[] = {
+    &mTG_tag_word_mail_mark_gifts,
+    &mTG_tag_word_mail_mark_read,
+    &mTG_tag_word_dump_mail_mark_conf,
+    &mTG_tag_word_yameru,
+};
+#endif
+
 static mTG_tag_word_c* mTG_sell_all_item[] = {
     &mTG_tag_word_sell_all,
     &mTG_tag_word_yameru,
@@ -1196,6 +1220,9 @@ static mTG_tag_data_c mTG_label_table[] = {
     { mTG_dump_mail_mark_conf, ARRAY_COUNT(mTG_dump_mail_mark_conf) },       /* mTG_TYPE_DUMP_MAIL_MARK_CONF */
     { mTG_field_mail_mark2, ARRAY_COUNT(mTG_field_mail_mark2) },             /* mTG_TYPE_FIELD_MAIL_MARK2 */
     { mTG_cpack_mail_mark, ARRAY_COUNT(mTG_cpack_mail_mark) },               /* mTG_TYPE_CPACK_MAIL_MARK */
+#ifdef TARGET_PC
+    { mTG_inv_mail_mark, ARRAY_COUNT(mTG_inv_mail_mark) },                   /* mTG_TYPE_INV_MAIL_MARK */
+#endif
     { mTG_sell_all_item, ARRAY_COUNT(mTG_sell_all_item) },                   /* mTG_TYPE_SELL_ALL_ITEM */
     { mTG_music_select, ARRAY_COUNT(mTG_music_select) },                     /* mTG_TYPE_MUSIC_SELECT */
     { mTG_music_select_many, ARRAY_COUNT(mTG_music_select_many) },           /* mTG_TYPE_MUSIC_SELECT_MANY */
@@ -3580,6 +3607,67 @@ static void mTG_dump_mail_mark_exe_proc(Submenu* submenu, mSM_MenuInfo_c* menu_i
     mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
 }
 
+#ifdef TARGET_PC
+/* Moves the gifts of all marked letters to the pockets, still wrapped. Letters whose gift does not fit stay marked. */
+static void mTG_mail_mark_gifts_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
+    mIV_Ovl_c* inv_ovl = submenu->overlay->inventory_ovl;
+    int left = 0;
+    int taken = 0;
+    int i;
+
+    for (i = 0; i < mPr_INVENTORY_MAIL_COUNT; i++) {
+        Mail_c* mail = &Now_Private->mail[i];
+
+        if ((inv_ovl->mail_mark_bitfield2 & (1 << i)) == 0) {
+            continue;
+        }
+
+        if (mail->present != EMPTY_NO) {
+            int slot = mPr_GetPossessionItemIdx(Now_Private, EMPTY_NO);
+
+            if (slot == -1) {
+                left++;
+                continue;
+            }
+
+            mPr_SetPossessionItem(Now_Private, slot, mail->present,
+                                  mMl_check_set_present_myself(mail) ? mPr_ITEM_COND_NORMAL : mPr_ITEM_COND_PRESENT);
+            mail->present = EMPTY_NO;
+            taken++;
+        }
+
+        inv_ovl->mail_mark_bitfield2 &= ~(1 << i);
+    }
+
+    sAdo_SysTrgStart(taken > 0 && left == 0 ? NA_SE_MENU_EXIT : MONO(NA_SE_A));
+    mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
+}
+
+static void mTG_mail_mark_read_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
+    mIV_Ovl_c* inv_ovl = submenu->overlay->inventory_ovl;
+    int i;
+
+    for (i = 0; i < mPr_INVENTORY_MAIL_COUNT; i++) {
+        Mail_c* mail = &Now_Private->mail[i];
+
+        if ((inv_ovl->mail_mark_bitfield2 & (1 << i)) == 0) {
+            continue;
+        }
+
+        if (mail->content.font == mMl_FONT_RECV_PLAYER_PRESENT) {
+            mail->content.font = mMl_FONT_RECV_PLAYER_PRESENT_READ;
+        } else if (mail->content.font == mMl_FONT_RECV) {
+            mail->content.font = mMl_FONT_RECV_READ;
+        }
+        mPr_SetItemCollectBit(ITM_PAPER_START + mail->content.paper_type);
+    }
+
+    inv_ovl->mail_mark_bitfield2 = 0;
+    sAdo_SysTrgStart(NA_SE_MENU_EXIT);
+    mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
+}
+#endif
+
 static void mTG_mailbox_change_mail_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     mMB_Ovl_c* mailbox_ovl = submenu->overlay->mailbox_ovl;
     mIV_Ovl_c* inv_ovl = submenu->overlay->inventory_ovl;
@@ -4642,6 +4730,13 @@ static int mTG_mark_main_sub(Submenu* submenu, int menu_type, int param, int tab
                         if ((mTG_mail_check(mail) & mTG_MAIL_FLAG_RECV) != mTG_MAIL_FLAG_RECV) {
                             return FALSE;
                         }
+#ifdef TARGET_PC
+                    } else if (mark_type == mTG_MARK_TYPE_INV_FG_MAIL) {
+                        /* Unread letters and gifts too. Throwing all away skips those. */
+                        if ((mTG_mail_check(mail) & mTG_MAIL_FLAG_RECV) != mTG_MAIL_FLAG_RECV) {
+                            return FALSE;
+                        }
+#endif
                     } else {
                         if ((mail->content.font != mMl_FONT_RECV_READ &&
                              mail->content.font != mMl_FONT_RECV_PLAYER_PRESENT_READ) ||
@@ -7129,6 +7224,12 @@ static int mTG_select_tag_decide_mail(Submenu* submenu, mSM_MenuInfo_c* menu_inf
                 case mSM_OVL_CPMAIL:
                     ret_tag_type = mTG_TYPE_CPACK_MAIL_MARK;
                     break;
+#ifdef TARGET_PC
+                case mSM_OVL_INVENTORY:
+                    ret_tag_type =
+                        menu_info->data0 == mSM_IV_OPEN_NORMAL ? mTG_TYPE_INV_MAIL_MARK : mTG_TYPE_FIELD_MAIL_MARK;
+                    break;
+#endif
                 default:
                     ret_tag_type = mTG_TYPE_FIELD_MAIL_MARK;
                     break;
