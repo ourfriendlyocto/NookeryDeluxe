@@ -13,6 +13,9 @@
 #include "m_font.h"
 #include "m_common_data.h"
 #include "m_malloc.h"
+#ifdef TARGET_PC
+#include <stdlib.h>
+#endif
 
 enum {
     mCL_DRAW_TYPE_FTR,
@@ -466,6 +469,72 @@ static void mCL_item_data_set(Submenu* submenu, int page_no) {
     }
 }
 
+#ifdef TARGET_PC
+/* Z switches between the catalog's own order and A to Z. The choice lasts until the game is closed. */
+typedef struct {
+    u8 name[mIN_ITEM_NAME_LEN];
+    mActor_name_t item;
+} mCL_sort_entry_c;
+
+static int mCL_sort_by_name = FALSE;
+static mActor_name_t mCL_own_order[mCL_MENU_NUM][mCL_MENU_ITEM_MAX];
+
+static int mCL_compare_names(const void* a, const void* b) {
+    const mCL_sort_entry_c* entry_a = (const mCL_sort_entry_c*)a;
+    const mCL_sort_entry_c* entry_b = (const mCL_sort_entry_c*)b;
+    int i;
+
+    for (i = 0; i < mIN_ITEM_NAME_LEN; i++) {
+        int c_a = entry_a->name[i];
+        int c_b = entry_b->name[i];
+
+        c_a = (c_a >= 'a' && c_a <= 'z') ? c_a - ('a' - 'A') : c_a;
+        c_b = (c_b >= 'a' && c_b <= 'z') ? c_b - ('a' - 'A') : c_b;
+        if (c_a != c_b) {
+            return c_a - c_b;
+        }
+    }
+
+    return (int)entry_a->item - (int)entry_b->item;
+}
+
+static void mCL_apply_order(mCL_Ovl_c* catalog_ovl) {
+    static mCL_sort_entry_c entries[mCL_MENU_ITEM_MAX];
+    int page;
+    int i;
+
+    for (page = 0; page < mCL_MENU_NUM; page++) {
+        mCL_Menu_c* menu = &catalog_ovl->menu_data[page];
+
+        for (i = 0; i < menu->item_count; i++) {
+            entries[i].item = mCL_own_order[page][i];
+            mIN_copy_name_str(entries[i].name, entries[i].item);
+        }
+
+        if (mCL_sort_by_name) {
+            qsort(entries, menu->item_count, sizeof(entries[0]), &mCL_compare_names);
+        }
+
+        for (i = 0; i < menu->item_count; i++) {
+            menu->item_list[i] = entries[i].item;
+        }
+
+        for (i = 0; i < mCL_MENU_PAGE_SIZE; i++) {
+            mIN_copy_name_str(menu->item_name[i], menu->item_list[menu->top_idx + i]);
+        }
+    }
+}
+
+static void mCL_switch_order(Submenu* submenu) {
+    mCL_Ovl_c* catalog_ovl = submenu->overlay->catalog_ovl;
+
+    mCL_sort_by_name = !mCL_sort_by_name;
+    mCL_apply_order(catalog_ovl);
+    mCL_item_data_set(submenu, catalog_ovl->page_order[0]);
+    sAdo_SysTrgStart(NA_SE_PAGE_OKURI);
+}
+#endif
+
 static void mCL_item_move(mCL_Ovl_c* catalog_ovl) {
     mCL_Item_c* item = catalog_ovl->item_data;
     static float item_accum = 0.0f;
@@ -581,6 +650,11 @@ static void mCL_move_Play(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
             catalog_ovl->menu_data[catalog_ovl->page_order[0]].y_idx = submenu->overlay->tag_ovl->tags[0].tag_row;
             mCL_item_data_set(submenu, catalog_ovl->page_order[0]);
             catalog_ovl->change_flag = FALSE;
+#ifdef TARGET_PC
+        } else if (submenu->overlay->tag_ovl->sel_tag_idx == 0 &&
+                   (submenu->overlay->menu_control.trigger & BUTTON_Z)) {
+            mCL_switch_order(submenu);
+#endif
         } else {
             if (catalog_ovl->page_timer == 40) {
                 mCL_item_data_set(submenu, catalog_ovl->page_no);
@@ -1404,6 +1478,13 @@ static void mCL_catalog_ovl_init(Submenu* submenu) {
         menu++;
         item_info++;
     }
+
+#ifdef TARGET_PC
+    for (j = 0; j < mCL_MENU_NUM; j++) {
+        bcopy(catalog_ovl->menu_data[j].item_list, mCL_own_order[j], sizeof(mCL_own_order[j]));
+    }
+    mCL_apply_order(catalog_ovl);
+#endif
 
     item_info = mCL_item_idx_data;
     menu = catalog_ovl->menu_data;
