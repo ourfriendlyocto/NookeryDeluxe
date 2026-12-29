@@ -37,22 +37,22 @@ static const char text_new_catch[] =
 
 static const char text_shop_nook[] =
     "Oh, that one? It doesn't look" NL
-    "like you " GREEN("\x07") "own this yet, hm?" PAGE;
+    "like you " GREEN("\x08") "own this yet, hm?" PAGE;
 
 static const char text_shop[] =
     "Ooh! It doesn't look like you" NL
-    GREEN("\x07") "own this yet!" PAGE;
+    GREEN("\x08") "own this yet!" PAGE;
 
 static const char text_fossil[] =
     CODE "\x72" CODE "\x09\x00\x00\x07"
-    "Hoo! An unidentified fossil!" NL
-    "Thanks to all you've donated," NL
-    "I have become rather good" NL
-    "at these." PAGE
+    "Hoo! An unexamined fossil!" NL
+    "And with all you've donated," NL
+    "I've earned my certification" NL
+    "at long last!" PAGE
     "Allow me to take a look..." NL
     "Hmm." PAUSE "." PAUSE "." PAUSE " Hoo hoo." PAUSE "." PAUSE "." PAGE
     "Eureka! Beyond all doubt," NL
-    "this is " CODE "\x74" CODE "\x31" "!";
+    "this is " CODE "\x31" "!";
 
 /* What is waiting for its message */
 static const char* s_text;
@@ -210,7 +210,17 @@ int pc_extra_msg_edit(int msg_no, u8* text, int len, int max) {
         default:
             /* The part that hands the fossil back stays */
             p = find(text, len, CODE "\x09\x01\x00\x0A", 5);
-            return p == NULL ? len : replace(text, len, max, 0, (int)(p - text), str, s_text_len);
+            if (p == NULL) {
+                return len;
+            }
+            len = replace(text, len, max, 0, (int)(p - text), str, s_text_len);
+
+            /* No need for the Farway Museum's letter. He asks if there is anything else instead. */
+            p = find(text, len, CODE "\x0E\x2F\x97", 4);
+            if (p != NULL) {
+                p[3] = 0x66;
+            }
+            return len;
     }
 }
 
