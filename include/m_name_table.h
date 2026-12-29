@@ -126,6 +126,8 @@ enum {
   mNT_ITEM_TYPE_DIARY,
   mNT_ITEM_TYPE_FORK_ON,
   mNT_ITEM_TYPE_CHESTNUT, /* in the port only */
+  mNT_ITEM_TYPE_BASKET, /* and baskets, one type for each food in their order as items */
+  mNT_ITEM_TYPE_BASKET_LAST = mNT_ITEM_TYPE_BASKET + 8,
 
   mNT_ITEM_TYPE_NUM
 };

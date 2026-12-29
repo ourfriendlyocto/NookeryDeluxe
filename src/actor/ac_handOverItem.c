@@ -1,3 +1,4 @@
+#include "pc_food_stack.h"
 #include "ac_handOverItem.h"
 
 #include "libultra/libultra.h"
@@ -148,7 +149,8 @@ static Gfx* mode_DL_table[mNT_ITEM_TYPE_NUM] = {
   obj_item_boneT_mat_model,
   obj_item_diaryT_mat_model,
   obj_item_fork_onT_mat_model,
-  chestnut_DL_mode
+  chestnut_DL_mode,
+  PC_FOOD_BASKETS(PC_FOOD_BASKET_MODE)
 };
 
 extern Gfx apple_DL_vtx[];
@@ -258,7 +260,8 @@ static Gfx* vtx_DL_table[mNT_ITEM_TYPE_NUM] = {
   obj_item_boneT_gfx_model,
   obj_item_diaryT_gfx_model,
   obj_item_fork_onT_gfx_model,
-  pear_DL_vtx
+  pear_DL_vtx,
+  PC_FOOD_BASKETS(PC_FOOD_BASKET_VTX)
 };
 
 /* Clip */

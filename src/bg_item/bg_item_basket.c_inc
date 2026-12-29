@@ -1,0 +1,21 @@
+/* Baskets of food lying on the ground, one part for each kind. They are drawn all at once by their second list. */
+#include "pc_food_stack.h"
+
+static bg_item_draw_list_c basket_list = { &bg_item_common_draw_loop_type1, 0, 1 };
+
+static bg_item_draw_list_c* basket_list_table[] = {
+    &basket_list,
+};
+
+#define BASKET_LISTS(n) { pc_food_basket_mode, pc_food_basket_vtx[n] },
+static Gfx* basket_DL_table[][2] = {
+    PC_FOOD_BASKETS(BASKET_LISTS)
+};
+
+#define BASKET_PART(n) { basket_DL_table[n], 1, basket_list_table, 0, NULL, 0.0f, NULL, NULL },
+static bg_item_draw_part_c basket_part[] = {
+    PC_FOOD_BASKETS(BASKET_PART)
+};
+
+#define BASKET_PART_ENTRY(n) { &basket_part[n], 1 },
+#define BASKET_PARTS PC_FOOD_BASKETS(BASKET_PART_ENTRY)

@@ -196,7 +196,10 @@ extern int mNT_get_itemTableNo(mActor_name_t item) {
             int idx = ITEM_NAME_GET_INDEX((mActor_name_t)item);
 
 #ifdef TARGET_PC
-            idx = ITEM_NAME_GET_INDEX(ITM_MONEY_LOOK(PC_FOOD_BASE(item)));
+            if (PC_FOOD_IS_STACK(item)) {
+                return mNT_ITEM_TYPE_BASKET + PC_FOOD_STACK_KIND(item);
+            }
+            idx = ITEM_NAME_GET_INDEX(ITM_MONEY_LOOK(item));
 #endif
             return item1_tableNo[category][idx];
         }

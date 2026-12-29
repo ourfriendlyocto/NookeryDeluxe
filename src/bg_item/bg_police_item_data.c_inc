@@ -1,3 +1,5 @@
+#include "pc_food_stack.h"
+
 extern Gfx apple_DL_mode[];
 extern Gfx orange_DL_mode[];
 extern Gfx peach_DL_mode[];
@@ -107,6 +109,7 @@ static Gfx* mode_DL_table[] = {
     obj_item_diaryT_mat_model,
     obj_item_fork_onT_mat_model,
     chestnut_DL_mode,
+    PC_FOOD_BASKETS(PC_FOOD_BASKET_MODE)
 };
 
 extern Gfx apple_DL_vtx[];
@@ -217,4 +220,5 @@ static Gfx* vtx_DL_table[] = {
     obj_item_diaryT_gfx_model,
     obj_item_fork_onT_gfx_model,
     pear_DL_vtx,
+    PC_FOOD_BASKETS(PC_FOOD_BASKET_VTX)
 };
