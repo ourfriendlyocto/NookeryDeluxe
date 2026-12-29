@@ -2480,11 +2480,21 @@ static void mFI_SetFGStructureKeep(mActor_name_t* item_p, mActor_name_t replace_
 
 static mActor_name_t l_set_fg_table[3 * 3];
 
+#ifdef TARGET_PC
+/* Set while a structure is only taken out of the map that is about to be saved, and still stands in the town */
+int g_mFI_keep_structure_collision = FALSE;
+#endif
+
 static int mFI_SetStructure11(mActor_name_t* fg_items_p, mActor_name_t replace_item, mActor_name_t fill_item, int bx,
                               int bz, int ut_x, int ut_z, int destroy_item) {
     fg_items_p += mFI_GetUtNum(ut_x, ut_z);
     mFI_SetFGStructureKeep(fg_items_p, replace_item, destroy_item);
     mFI_BkUtNum2DepositOFF(bx, bz, ut_x, ut_z);
+#ifdef TARGET_PC
+    if (g_mFI_keep_structure_collision) {
+        return TRUE;
+    }
+#endif
     mCoBG_Ut2SetDefaultOffset(ut_x + bx * UT_X_NUM, ut_z + bz * UT_Z_NUM);
     return TRUE;
 }

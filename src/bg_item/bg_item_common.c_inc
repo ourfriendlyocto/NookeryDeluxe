@@ -1,5 +1,6 @@
 #ifdef TARGET_PC
 #include "pc_outdoor_ftr.h"
+#include "pc_town_flag.h"
 #endif
 
 static void bit_cmn_single_drawS(GAME* game, bg_item_common_info_c* common_info, mActor_name_t fg_item, xyz_t* pos,
@@ -1727,7 +1728,8 @@ static void bIT_actor_drop_move_fly(bg_item_drop_c* drop) {
                 drop->fg_item == ITM_FOOD_PEACH || drop->fg_item == ITM_FOOD_ORANGE ||
                 drop->fg_item == ITM_FOOD_COCONUT) {
                 sAdo_OngenTrgStart(0x127, &drop->position);
-            } else if (drop->fg_item >= ITM_MONEY_START && drop->fg_item <= (ITM_MONEY_END + 1)) {
+            } else if ((drop->fg_item >= ITM_MONEY_START && drop->fg_item <= (ITM_MONEY_END + 1)) ||
+                       drop->fg_item == ITM_MONEY_LARGEST) {
                 sAdo_OngenTrgStart(0x444, &drop->position);
             } else if ((drop->flags & 0x200) == 0) {
                 sAdo_OngenTrgStart(0x128, &drop->position);
@@ -3256,6 +3258,7 @@ static void bg_item_common_draw(GAME_PLAY* play, bg_item_common_c* common, bg_it
 static void bg_item_common_construct(GAME* game, bg_item_common_c* common) {
 #ifdef TARGET_PC
     pc_outdoor_ftr_scene_init();
+    pc_town_flag_scene_init();
 #endif
     common->drop_info.drop_p = common->drop;
     common->drop_info.count = bIT_DROP_NUM;

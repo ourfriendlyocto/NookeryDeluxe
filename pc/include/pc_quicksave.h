@@ -7,6 +7,12 @@ extern "C" {
 
 /* Z + START saves on the spot, outside in the player's own town. */
 void pc_quicksave(void);
+/* Quitting after this kind of save is not a reset. */
+int pc_quicksave_is_running(void);
+/* Saving while the town is in use. In between, the map holds the buildings themselves instead of the placeholders for
+ * the ones that stand near the player. */
+void pc_town_map_for_save_begin(void);
+void pc_town_map_for_save_end(void);
 /* Shows how it went for a moment. */
 void pc_quicksave_draw(void* game);
 

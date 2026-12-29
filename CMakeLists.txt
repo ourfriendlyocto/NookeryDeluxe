@@ -291,6 +291,7 @@ set(PC_SOURCES
     ${PC_ROOT}/src/ui/prelaunch.cpp
     ${PC_ROOT}/src/ui/scrolling_background.cpp
     ${PC_ROOT}/src/ui/settings.cpp
+    ${PC_ROOT}/src/pc_town_flag.c
     ${PC_ROOT}/src/pc_town_layout.c
     ${PC_ROOT}/src/ui/theme.cpp
     ${PC_ROOT}/src/ui/theme_mirror.cpp

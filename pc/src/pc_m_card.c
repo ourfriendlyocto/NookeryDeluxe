@@ -35,6 +35,7 @@
 #include "lb_rtc.h"
 #include "game.h"
 #include "pc_outdoor_ftr.h"
+#include "pc_quicksave.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -293,7 +294,7 @@ static void pc_save_pre_write_side_effects(int save_mode) {
                     mPr_SetPossessionItem(priv, i, EMPTY_NO, mPr_ITEM_COND_NORMAL);
                 }
             }
-        } else if (pc_check_reset_code(priv)) {
+        } else if (!pc_quicksave_is_running() && pc_check_reset_code(priv)) {
             pc_set_reset_code(priv);
         }
     }
@@ -1156,7 +1157,9 @@ int pc_card_export_town(const char* path) {
     int i;
 
     if (pc_card_home_land_id() != 0 && mail != NULL && original != NULL && diary != NULL && copy != NULL) {
+        pc_town_map_for_save_begin();
         memcpy(copy, &common_data.save, sizeof(Save));
+        pc_town_map_for_save_end();
 
         /* Mailboxes, letters, diaries and stored designs are nobody else's business. */
         pc_init_mail_entries(mail);

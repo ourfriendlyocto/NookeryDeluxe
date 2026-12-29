@@ -13,6 +13,9 @@
 #include "m_npc.h"
 #include "m_private.h"
 
+#include "m_actor.h"
+#include "m_play.h"
+
 #include <string.h>
 
 #define MESSAGE_FRAMES 120.0f
@@ -23,6 +26,37 @@ static f32 s_message_frames;
 static void show(const char* message) {
     s_message = message;
     s_message_frames = MESSAGE_FRAMES;
+}
+
+static int s_running;
+
+int pc_quicksave_is_running(void) {
+    return s_running;
+}
+
+static mFM_fg_c s_map[FG_BLOCK_Z_NUM][FG_BLOCK_X_NUM];
+static u16 s_deposit[ARRAY_COUNT(Save_Get(deposit))];
+
+void pc_town_map_for_save_begin(void) {
+    extern int g_mFI_keep_structure_collision;
+
+    memcpy(s_map, Save_Get(fg), sizeof(s_map));
+    memcpy(s_deposit, Save_Get(deposit), sizeof(s_deposit));
+    if (Common_Get(field_type) != mFI_FIELDTYPE2_FG || gamePT == NULL) {
+        return; /* indoors the map is already complete */
+    }
+
+    /* The same steps as before a save at the gyroid, in the same order. */
+    g_mFI_keep_structure_collision = TRUE;
+    mEv_erase_FG_all_in_common_place();
+    g_mFI_keep_structure_collision = FALSE;
+    restore_fgdata_all((GAME_PLAY*)gamePT);
+}
+
+void pc_town_map_for_save_end(void) {
+    memcpy(Save_Get(fg), s_map, sizeof(s_map));
+    memcpy(Save_Get(deposit), s_deposit, sizeof(s_deposit));
+    mFI_SetFGUpData();
 }
 
 void pc_quicksave(void) {
@@ -51,7 +85,11 @@ void pc_quicksave(void) {
      * saved file says the game was closed properly, so quitting after this does not wake up Resetti. */
     reset_code = Now_Private->reset_code;
     Now_Private->reset_code = 0;
+    pc_town_map_for_save_begin();
+    s_running = TRUE;
     result = mCD_SaveHome_bg(1, &chan);
+    s_running = FALSE;
+    pc_town_map_for_save_end();
     Now_Private->reset_code = reset_code;
 
     if (result == mCD_TRANS_ERR_NONE) {

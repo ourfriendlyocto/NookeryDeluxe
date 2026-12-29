@@ -223,6 +223,10 @@ static void mTG_m100_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_m1000_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_m10000_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_m30000_proc(Submenu*, mSM_MenuInfo_c*);
+#ifdef TARGET_PC
+static void mTG_m99000_proc(Submenu*, mSM_MenuInfo_c*);
+static void mTG_wear_proc(Submenu*, mSM_MenuInfo_c*);
+#endif
 static void mTG_1catch_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_order_proc(Submenu*, mSM_MenuInfo_c*);
 static void mTG_bury_proc(Submenu*, mSM_MenuInfo_c*);
@@ -411,6 +415,18 @@ static mTG_tag_word_c mTG_tag_word_30000 = {
     "30000           ",
     &mTG_m30000_proc,
 };
+
+#ifdef TARGET_PC
+static mTG_tag_word_c mTG_tag_word_99000 = {
+    "99000           ",
+    &mTG_m99000_proc,
+};
+
+static mTG_tag_word_c mTG_tag_word_wear = {
+    "Wear            ",
+    &mTG_wear_proc,
+};
+#endif
 
 static mTG_tag_word_c mTG_tag_word_okane = {
     "Price\xD3:\xD3\xD3\xD3\xD3\xD3\xD3\xD3  ",
@@ -886,6 +902,37 @@ static mTG_tag_word_c* mTG_money_sack4[] = {
     &mTG_tag_word_100, &mTG_tag_word_1000, &mTG_tag_word_10000, &mTG_tag_word_30000, &mTG_tag_word_yameru,
 };
 
+#ifdef TARGET_PC
+static mTG_tag_word_c* mTG_money_sack5[] = {
+    &mTG_tag_word_100,   &mTG_tag_word_1000,  &mTG_tag_word_10000,
+    &mTG_tag_word_30000, &mTG_tag_word_99000, &mTG_tag_word_yameru,
+};
+
+static mTG_tag_word_c* mTG_field_cloth[] = {
+    &mTG_tag_word_tukamu,
+    &mTG_tag_word_wear,
+    &mTG_tag_word_zimennioku,
+    &mTG_tag_word_yameru,
+};
+
+static mTG_tag_word_c* mTG_field_cloth_bury[] = {
+    &mTG_tag_word_tukamu, &mTG_tag_word_wear, &mTG_tag_word_zimennioku, &mTG_tag_word_zimenniumeru, &mTG_tag_word_yameru,
+};
+
+static mTG_tag_word_c* mTG_room_cloth[] = {
+    &mTG_tag_word_tukamu,
+    &mTG_tag_word_wear,
+    &mTG_tag_word_heyanioku,
+    &mTG_tag_word_yameru,
+};
+
+static mTG_tag_word_c* mTG_other_cloth[] = {
+    &mTG_tag_word_tukamu,
+    &mTG_tag_word_wear,
+    &mTG_tag_word_yameru,
+};
+#endif
+
 static mTG_tag_word_c* mTG_quest_item[] = {
     &mTG_tag_word_watasu,
     &mTG_tag_word_yameru,
@@ -1259,6 +1306,10 @@ static mTG_tag_data_c mTG_label_table[] = {
 #ifdef TARGET_PC
     { mTG_field_ftr, ARRAY_COUNT(mTG_field_ftr) },                           /* mTG_TYPE_FIELD_FTR */
     { mTG_field_ftr_bury, ARRAY_COUNT(mTG_field_ftr_bury) },                 /* mTG_TYPE_FIELD_FTR_BURY */
+    { mTG_field_cloth, ARRAY_COUNT(mTG_field_cloth) },                       /* mTG_TYPE_FIELD_CLOTH */
+    { mTG_field_cloth_bury, ARRAY_COUNT(mTG_field_cloth_bury) },             /* mTG_TYPE_FIELD_CLOTH_BURY */
+    { mTG_room_cloth, ARRAY_COUNT(mTG_room_cloth) },                         /* mTG_TYPE_ROOM_CLOTH */
+    { mTG_other_cloth, ARRAY_COUNT(mTG_other_cloth) },                       /* mTG_TYPE_OTHER_CLOTH */
 #endif
 };
 
@@ -3180,6 +3231,10 @@ static int mTG_itemNo_to_amount(mActor_name_t itemNo) {
             return 30000;
         case ITM_MONEY_100:
             return 100;
+#ifdef TARGET_PC
+        case ITM_MONEY_99000:
+            return 99000;
+#endif
         default:
             return 0;
     }
@@ -5120,6 +5175,31 @@ static void mTG_m10000_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
 static void mTG_m30000_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     mTG_make_money_sack(submenu, menu_info, ITM_MONEY_30000);
 }
+
+#ifdef TARGET_PC
+static void mTG_m99000_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
+    mTG_make_money_sack(submenu, menu_info, ITM_MONEY_99000);
+}
+
+/* Changes into a shirt right from the pocket, like dropping it on yourself */
+static void mTG_wear_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
+    mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
+    int idx = mTG_get_table_idx(&submenu->overlay->tag_ovl->tags[0]);
+
+    mTG_mark_main_CLR(submenu, menu_info);
+    hand_ovl->info.next_act = mHD_ACTION_SASU2;
+    hand_ovl->info.item = Now_Private->inventory.pockets[idx];
+    hand_ovl->info.item_cond = mPr_ITEM_COND_NORMAL;
+    hand_ovl->info.hold_tbl = mTG_TABLE_ITEM;
+    hand_ovl->info.hold_idx = idx;
+    hand_ovl->info.catch_pg = 0;
+    mPr_SetPossessionItem(Now_Private, idx, EMPTY_NO, mPr_ITEM_COND_NORMAL);
+
+    mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
+    submenu->overlay->segment.change_player_main_anime_idx = mIV_ANIM_CHANGE;
+    sAdo_SysTrgStart(NA_SE_WEAR);
+}
+#endif
 
 static void mTG_1catch_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
@@ -7205,6 +7285,25 @@ static int mTG_select_tag_decide_item_normal(Submenu* submenu, mActor_name_t ite
         }
     }
 
+#ifdef TARGET_PC
+    if (ITEM_IS_CLOTH(item) && item_cond == mPr_ITEM_COND_NORMAL) {
+        switch (ret_tag_type) {
+            case mTG_TYPE_FIELD_DEFAULT:
+                ret_tag_type = mTG_TYPE_FIELD_CLOTH;
+                break;
+            case mTG_TYPE_FIELD_DEFAULT_BURY:
+                ret_tag_type = mTG_TYPE_FIELD_CLOTH_BURY;
+                break;
+            case mTG_TYPE_ROOM_DEFAULT:
+                ret_tag_type = mTG_TYPE_ROOM_CLOTH;
+                break;
+            case mTG_TYPE_CATCH_ITEM:
+                ret_tag_type = mTG_TYPE_OTHER_CLOTH;
+                break;
+        }
+    }
+#endif
+
     return ret_tag_type;
 }
 
@@ -7380,6 +7479,12 @@ static int mTG_select_tag_decide_money(Submenu* submenu, mSM_MenuInfo_c* menu_in
     u32 money = Now_Private->inventory.wallet;
     mTG_tag_data_c* tag_data_p = &mTG_label_table[mTG_TYPE_MONEY_SACK];
 
+#ifdef TARGET_PC
+    if (money >= 99000) {
+        tag_data_p->words = mTG_money_sack5;
+        tag_data_p->lines = ARRAY_COUNT(mTG_money_sack5);
+    } else
+#endif
     if (money >= 30000) {
         tag_data_p->words = mTG_money_sack4;
         tag_data_p->lines = ARRAY_COUNT(mTG_money_sack4);

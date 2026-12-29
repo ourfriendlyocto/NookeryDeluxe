@@ -16,6 +16,8 @@
 #ifdef TARGET_PC
 #include "pc_bswap.h"
 #include "pc_town_layout.h"
+#include "m_npc.h"
+#include <stdlib.h>
 /* Byte-swap all u16 fields in FG data loaded from big-endian ARAM. */
 static void mFM_ByteSwapFGData(mFM_fg_data_c* data, int count) {
     int ei, zi, xi;
@@ -1393,8 +1395,143 @@ static void mFM_SetBlockKind(u8* type_p, int* kind_p, mFM_combination_c* combi_p
     }
 }
 
+#ifdef TARGET_PC
+/*
+ * While a building stands in the town, its tile on the map holds a placeholder. The game puts the building's own
+ * number back before it saves. A town that was saved without that step has lost every building near the player, so
+ * they are put back here from the placeholders, the villagers' addresses and the original layout of each acre.
+ */
+#define mFM_IS_LEFTOVER(item) ((item) == RSV_NO || ((item) >= DUMMY_START && (item) <= DUMMY_BOAT))
+
+static int mFM_IsEventLeftover(mActor_name_t item) {
+    return (item >= DUMMY_BROKER_SHOP && item <= DUMMY_KOINOBORI) || (item >= DUMMY_GHOG && item <= DUMMY_TENT);
+}
+
+static mActor_name_t mFM_LostStructure(mActor_name_t now, mActor_name_t original, int bx, int bz) {
+    if (now >= DUMMY_NPC_HOUSE_START && now <= DUMMY_NPC_HOUSE_END) {
+        return NPC_HOUSE_START + (now - DUMMY_NPC_HOUSE_START);
+    }
+    if (now == DUMMY_FLAG) {
+        return FLAG;
+    }
+    if (now == DUMMY_DOUZOU) {
+        return DOUZOU;
+    }
+    if (original == RSV_BRIDGE0 || original == RSV_BRIDGE1) {
+        return original == RSV_BRIDGE0 ? BRIDGE_A0 : BRIDGE_A1;
+    }
+    if (mNT_IS_RESERVE(original)) {
+        return mFM_GetReseveName(bx + 1, bz + 1);
+    }
+    if (original >= SHOP0 && original <= SHOP3) {
+        return SHOP0 + (Save_Get(shop).shop_info.shop_level & 3);
+    }
+    if (ITEM_NAME_GET_TYPE(original) == NAME_TYPE_STRUCT) {
+        return original;
+    }
+    return mFM_IsEventLeftover(now) ? EMPTY_NO : now;
+}
+
+static void mFM_RestoreLostStructures(void) {
+    mFM_fg_data_c* sorted[mFM_FG_NUM];
+    size_t size = JW_GetResSizeFileNo(RESOURCE_FGDATA);
+    int count = size / sizeof(mFM_fg_data_c);
+    mFM_fg_data_c* data;
+    void* buffer;
+    int restored = 0;
+    int bx;
+    int bz;
+    int i;
+
+    /* The houses first: their tiles were a signboard originally */
+    for (i = 0; i < ANIMAL_NUM_MAX; i++) {
+        Animal_c* animal = Save_GetPointer(animals[i]);
+        int x = animal->home_info.ut_x;
+        int z = animal->home_info.ut_z - 1;
+
+        bx = animal->home_info.block_x - 1;
+        bz = animal->home_info.block_z - 1;
+        if (mNpc_CheckFreeAnimalInfo(animal) == FALSE && bx >= 0 && bx < FG_BLOCK_X_NUM && bz >= 0 &&
+            bz < FG_BLOCK_Z_NUM && x >= 0 && x < UT_X_NUM && z >= 0 && z < UT_Z_NUM) {
+            mActor_name_t* item = &Save_Get(fg[bz][bx]).items[z][x];
+
+            if (mFM_IS_LEFTOVER(*item)) {
+                *item = (mActor_name_t)(animal->id.npc_id - 0x9000);
+                restored++;
+            }
+        }
+    }
+
+    buffer = size != 0 ? malloc(ALIGN_NEXT(size, 32) + 32) : NULL;
+    if (buffer == NULL) {
+        return;
+    }
+    data = (mFM_fg_data_c*)ALIGN_NEXT((uintptr_t)buffer, 32);
+    _JW_GetResourceAram(JW_GetAramAddress(RESOURCE_FGDATA), (u8*)data, ALIGN_NEXT(size, 32));
+    mFM_ByteSwapFGData(data, count);
+    mFM_SortFGData(sorted, data, mFM_FG_NUM, count, 0);
+
+    for (bz = 0; bz < FG_BLOCK_Z_NUM; bz++) {
+        for (bx = 0; bx < FG_BLOCK_X_NUM; bx++) {
+            mActor_name_t* items = Save_Get(fg[bz][bx]).items[0];
+            int combi = Save_Get(combi_table[bz + 1][bx + 1]).combination_type;
+            int fg_id = combi < data_combi_table_number ? data_combi_table[combi].fg_id : mFM_FG_NUM;
+            const mActor_name_t* original;
+
+            if (fg_id < 0 || fg_id >= mFM_FG_NUM || sorted[fg_id] == NULL) {
+                continue;
+            }
+            original = sorted[fg_id]->items[0];
+
+            for (i = 0; i < UT_TOTAL_NUM; i++) {
+                mActor_name_t now = items[i];
+                mActor_name_t lost;
+
+                /* A villager's house reserves the tiles around it, and none of them is another building's */
+                if (!mFM_IS_LEFTOVER(now) || (now == RSV_NO && original[i] == RSV_NO)) {
+                    continue;
+                }
+                lost = mFM_LostStructure(now, original[i], bx, bz);
+                if (lost == now) {
+                    continue;
+                }
+                items[i] = lost;
+                restored++;
+
+                if (mFM_IsEventLeftover(now)) {
+                    /* The tent or stall is set up again when its day continues. Free the ground around it. */
+                    int x = i % UT_X_NUM;
+                    int z = i / UT_X_NUM;
+                    int dx;
+                    int dz;
+
+                    for (dz = -1; dz <= 1; dz++) {
+                        for (dx = -1; dx <= 1; dx++) {
+                            int near_tile = (z + dz) * UT_X_NUM + x + dx;
+
+                            if (x + dx >= 0 && x + dx < UT_X_NUM && z + dz >= 0 && z + dz < UT_Z_NUM &&
+                                items[near_tile] == RSV_NO && original[near_tile] != RSV_NO) {
+                                items[near_tile] = EMPTY_NO;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    free(buffer);
+
+    if (restored != 0) {
+        OSReport("[PC] Put %d missing buildings and signs back on the map\n", restored);
+    }
+}
+#endif
+
 extern void mFM_SetBlockKindLoadCombi() {
     mFM_SetBlockKind(g_block_type_p, g_block_kind_p, Save_Get(combi_table[0]), data_combi_table, BLOCK_TOTAL_NUM);
+#ifdef TARGET_PC
+    mFM_RestoreLostStructures();
+#endif
 }
 
 static void mFM_SetIslandFg(mFM_combo_info_c* combi_info_p, mFM_fg_data_c** sorted_fg_data, int* island_x_blocks) {

@@ -65,6 +65,8 @@ folder. We support .gci files, you can just use your dolphin save if you are mig
 - Dolphin HD texture pack support
 - Full mouse support for walking, inventory and all of the overlays
 - Keyboard support for typing letters
+- Town flagpole beside the station: press A at it to fly one of your patterns
+- Wear a shirt straight from the pockets menu, and carry bags of up to 99,000 Bells
 - Town layout choice: Rover shows four maps on the train to a new town, and you pick one
 - Controller support with hotplug, button remapping and stick deadzones
 - Touch controls on Android/iOS, with a layout editor and vibration

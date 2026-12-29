@@ -10,8 +10,18 @@
 #endif
 
 static mRP_Ovl_c rp_ovl_data;
-static mActor_name_t mRP_money_name[MONEY_NUM] = { ITM_MONEY_100, ITM_MONEY_1000, ITM_MONEY_10000, ITM_MONEY_30000 };
-static u32 mRP_money_amount[MONEY_NUM] = { 100, 1000, 10000, 30000 };
+static mActor_name_t mRP_money_name[MONEY_BAG_NUM] = {
+    ITM_MONEY_100, ITM_MONEY_1000, ITM_MONEY_10000, ITM_MONEY_30000,
+#ifdef TARGET_PC
+    ITM_MONEY_99000,
+#endif
+};
+static u32 mRP_money_amount[MONEY_BAG_NUM] = {
+    100, 1000, 10000, 30000,
+#ifdef TARGET_PC
+    99000,
+#endif
+};
 static u8 mRP_ok_str[2] = "OK";
 
 static int mRP_money_repay(mRP_Ovl_c* repay_ovl) {
@@ -27,7 +37,7 @@ static int mRP_money_repay(mRP_Ovl_c* repay_ovl) {
     money_left = total_money - repay_ovl->repay_amount;
   }
   else {
-    for (i = 0; i < MONEY_NUM; i++) {
+    for (i = 0; i < MONEY_BAG_NUM; i++) {
       item_p = Common_Get(now_private)->inventory.pockets;
       for (j = 0; j < mPr_POCKETS_SLOT_COUNT; j++) {
         if (
@@ -403,7 +413,7 @@ static void mRP_repay_ovl_init(Submenu* submenu) {
     if (mPr_GET_ITEM_COND(Common_Get(now_private)->inventory.item_conditions, i) == mPr_ITEM_COND_NORMAL) {
       int j;
 
-      for (j = 0; j < MONEY_NUM; j++) {
+      for (j = 0; j < MONEY_BAG_NUM; j++) {
         if (*item_p == mRP_money_name[j]) {
           repay_ovl->money += mRP_money_amount[j];
           break;

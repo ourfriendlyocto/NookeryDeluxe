@@ -94,22 +94,22 @@ static int aHNW_check_handOver_proceeds(Haniwa_c* haniwa) {
         Common_Get(now_private)->inventory.wallet = money;
         handOver = TRUE;
     } else {
-        u32 num_30k_bell_bags = (money - mPr_WALLET_MAX) / 30000 + 1;
+        u32 num_bell_bags = (money - mPr_WALLET_MAX) / ITM_MONEY_LARGEST_AMOUNT + 1;
 
         if (mPr_GetPossessionItemSumWithCond(Common_Get(now_private), EMPTY_NO, mPr_ITEM_COND_NORMAL) >=
-            num_30k_bell_bags) {
+            num_bell_bags) {
             handOver = TRUE;
 
-            for (num_30k_bell_bags; num_30k_bell_bags != 0; num_30k_bell_bags--) {
-                mPr_SetFreePossessionItem(Common_Get(now_private), ITM_MONEY_30000, mPr_ITEM_COND_NORMAL);
-                money -= 30000;
+            for (num_bell_bags; num_bell_bags != 0; num_bell_bags--) {
+                mPr_SetFreePossessionItem(Common_Get(now_private), ITM_MONEY_LARGEST, mPr_ITEM_COND_NORMAL);
+                money -= ITM_MONEY_LARGEST_AMOUNT;
             }
 
             Common_Get(now_private)->inventory.wallet = money;
         } else {
             u8 str[5];
 
-            mFont_UnintToString(str, 5, num_30k_bell_bags, 5, TRUE, FALSE, TRUE);
+            mFont_UnintToString(str, 5, num_bell_bags, 5, TRUE, FALSE, TRUE);
             mMsg_SET_FREE_STR(mMsg_FREE_STR1, str, sizeof(str));
         }
     }

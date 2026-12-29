@@ -508,6 +508,12 @@ extern void mIN_copy_name_str(u8* dst, mActor_name_t item) {
     mActor_name_t item_no = mRmTp_FtrItemNo2Item1ItemNo(item, FALSE);
 
 #ifdef TARGET_PC
+    if (item_no == ITM_MONEY_99000) {
+        static const u8 bells_99000[mIN_ITEM_NAME_LEN + 1] = "99,000 Bells    ";
+
+        mem_copy(dst, (u8*)bells_99000, mIN_ITEM_NAME_LEN);
+        return;
+    }
     if (PC_FOOD_IS_STACK(item_no)) {
         /* "apple x7" */
         int count = PC_FOOD_COUNT(item_no);
@@ -600,7 +606,7 @@ extern int mIN_get_item_article(mActor_name_t item) {
     int index = item_no & 0xFF;
 
 #ifdef TARGET_PC
-    if (PC_FOOD_IS_STACK(item_no)) {
+    if (PC_FOOD_IS_STACK(item_no) || item_no == ITM_MONEY_99000) {
         return mIN_ARTICLE_NONE;
     }
 #endif

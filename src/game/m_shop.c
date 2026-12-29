@@ -2021,9 +2021,19 @@ extern void mSP_SetTanukiShopStatus() {
     }
 }
 
-static u32 mSP_sack_amount[MONEY_NUM] = { 100, 1000, 10000, 30000 };
+static u32 mSP_sack_amount[MONEY_BAG_NUM] = {
+    100, 1000, 10000, 30000,
+#ifdef TARGET_PC
+    99000,
+#endif
+};
 
-static mActor_name_t mSP_itemNo[MONEY_NUM] = { ITM_MONEY_100, ITM_MONEY_1000, ITM_MONEY_10000, ITM_MONEY_30000 };
+static mActor_name_t mSP_itemNo[MONEY_BAG_NUM] = {
+    ITM_MONEY_100, ITM_MONEY_1000, ITM_MONEY_10000, ITM_MONEY_30000,
+#ifdef TARGET_PC
+    ITM_MONEY_99000,
+#endif
+};
 
 extern int mSP_money_check(u32 amount) {
     u32 money = Common_Get(now_private)->inventory.wallet;
@@ -2032,7 +2042,7 @@ extern int mSP_money_check(u32 amount) {
     if (money < amount) {
         int i;
 
-        for (i = 0; i < MONEY_NUM; i++) {
+        for (i = 0; i < MONEY_BAG_NUM; i++) {
             int sack_num =
                 mPr_GetPossessionItemSumWithCond(Common_Get(now_private), mSP_itemNo[i], mPr_ITEM_COND_NORMAL);
 
@@ -2053,7 +2063,7 @@ static u32 mSP_get_sell_price_sub(u32 money, u32 amount) {
     u32 sack_num;
     int i;
 
-    for (i = 0; i < MONEY_NUM; i++) {
+    for (i = 0; i < MONEY_BAG_NUM; i++) {
         for (sack_num = mPr_GetPossessionItemSumWithCond(Common_Get(now_private), mSP_itemNo[i], mPr_ITEM_COND_NORMAL);
              sack_num != 0; sack_num--) {
             int sack_idx =

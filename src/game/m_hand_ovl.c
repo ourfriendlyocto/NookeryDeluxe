@@ -514,7 +514,11 @@ static void mHD_drop_item2(Submenu* submenu, mTG_tag_c* tag, mActor_name_t* item
 static void mHD_open_sack(Submenu* submenu) {
     static int sack_amount[] = { 1000, 10000, 30000, 100 };
     mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
+#ifdef TARGET_PC
+    int amount = hand_ovl->info.item == ITM_MONEY_99000 ? 99000 : sack_amount[hand_ovl->info.item - ITM_MONEY_START];
+#else
     int amount = sack_amount[hand_ovl->info.item - ITM_MONEY_START];
+#endif
 
     hand_ovl->info.item = EMPTY_NO;
     Now_Private->inventory.wallet += amount;
@@ -874,6 +878,22 @@ static void mHD_sasu2_move(Submenu* submenu) {
             mPr_cloth_c* cloth_p = &Now_Private->cloth;
             u16 cloth_idx;
 
+#ifdef TARGET_PC
+            /* "Wear" from a pocket: the shirt that was worn takes the pocket the new one came from */
+            if (hand_ovl->info.hold_tbl == mTG_TABLE_ITEM) {
+                if (ITEM_IS_CLOTH(cloth_p->item)) {
+                    mPr_SetPossessionItem(Now_Private, hand_ovl->info.hold_idx, cloth_p->item, mPr_ITEM_COND_NORMAL);
+                }
+                mPlib_change_player_cloth_info(cloth_p, hand_ovl->info.item);
+                mPlib_change_player_cloth(gamePT, cloth_p->idx);
+                hand_ovl->info.item = EMPTY_NO;
+                hand_ovl->info.item_cond = mPr_ITEM_COND_NORMAL;
+                hand_ovl->info.next_act = mHD_ACTION_SASU;
+                hand_ovl->info.move_flag = mHD_MOVE_NORMAL;
+                return;
+            }
+#endif
+
             mHD_drop_item(submenu, tag, &cloth_p->item, NULL);
             if (cloth_p->item == RSV_CLOTH) {
                 cloth_idx = 0x100 + mNW_get_image_no(submenu, submenu->overlay->tag_ovl->get_table_idx_proc(tag));
@@ -932,6 +952,12 @@ extern Gfx inv_item_mode[];
 
 static void mHD_draw_item(Submenu* submenu, GRAPH* graph, f32* pos) {
     mHD_Ovl_c* hand_ovl = submenu->overlay->hand_ovl;
+
+#ifdef TARGET_PC
+    if (hand_ovl->info.act == mHD_ACTION_SASU2 && ITEM_IS_CLOTH(hand_ovl->info.item)) {
+        return; /* being put on, not carried */
+    }
+#endif
 
     if (hand_ovl->info.item != EMPTY_NO &&
         (!ITEM_IS_RSVCLOTH(hand_ovl->info.item) &&

@@ -10,9 +10,19 @@
 #include "game_pointer.h"
 #endif
 
-static int aNSM_sack_amount[MONEY_NUM] = { 100, 1000, 10000, 30000 };
+static int aNSM_sack_amount[MONEY_BAG_NUM] = {
+    100, 1000, 10000, 30000,
+#ifdef TARGET_PC
+    99000,
+#endif
+};
 
-static mActor_name_t aNSM_itemNo[MONEY_NUM] = { ITM_MONEY_100, ITM_MONEY_1000, ITM_MONEY_10000, ITM_MONEY_30000 };
+static mActor_name_t aNSM_itemNo[MONEY_BAG_NUM] = {
+    ITM_MONEY_100, ITM_MONEY_1000, ITM_MONEY_10000, ITM_MONEY_30000,
+#ifdef TARGET_PC
+    ITM_MONEY_99000,
+#endif
+};
 static u8 mBN_ok_str[] = { CHAR_O, CHAR_K };
 
 static void mBN_now_bell_2_bell(mBN_Ovl_c* bank_ovl) {
@@ -34,7 +44,7 @@ static int mBN_total_item_bell() {
     int i;
     int total_item_bell = 0;
 
-    for (i = 0; i < MONEY_NUM; i++) {
+    for (i = 0; i < MONEY_BAG_NUM; i++) {
         int possess = mPr_GetPossessionItemSumWithCond(Common_Get(now_private), aNSM_itemNo[i], mPr_ITEM_COND_NORMAL);
 
         total_item_bell += possess * aNSM_sack_amount[i];
@@ -63,7 +73,7 @@ static void mBN_bank_ok(Submenu* submenu, mSM_MenuInfo_c* menu, mBN_Ovl_c* bank_
     i = 0;
 
     /* Replace all money sack items with EMPTY_NO */
-    while (bank_ovl->now_bell < total_item_bell && i < MONEY_NUM) {
+    while (bank_ovl->now_bell < total_item_bell && i < MONEY_BAG_NUM) {
         sack_idx =
             mPr_GetPossessionItemIdxWithCond(Common_Get(now_private), aNSM_itemNo[i], mPr_ITEM_COND_NORMAL);
         if (sack_idx == -1) {
@@ -75,23 +85,23 @@ static void mBN_bank_ok(Submenu* submenu, mSM_MenuInfo_c* menu, mBN_Ovl_c* bank_
         total_item_bell = mBN_total_item_bell(); /* update total bell count in sacks */
     }
     
-    /* Replace non-30k bell bags with 30k bell bags */
+    /* Replace smaller bell bags with the largest ones */
     remain_item_bell = bank_ovl->now_bell - mBN_total_item_bell();
     i = 0;
 
-    while (remain_item_bell > mPr_WALLET_MAX && i < MONEY_NUM - 1) {
+    while (remain_item_bell > mPr_WALLET_MAX && i < MONEY_BAG_NUM - 1) {
         sack_idx =
             mPr_GetPossessionItemIdxWithCond(Common_Get(now_private), aNSM_itemNo[i], mPr_ITEM_COND_NORMAL);
 
         if (sack_idx == -1) {
             i++;
         } else {
-            mPr_SetPossessionItem(Common_Get(now_private), sack_idx, ITM_MONEY_30000, mPr_ITEM_COND_NORMAL);
-            remain_item_bell -= 30000 - aNSM_sack_amount[i];
+            mPr_SetPossessionItem(Common_Get(now_private), sack_idx, ITM_MONEY_LARGEST, mPr_ITEM_COND_NORMAL);
+            remain_item_bell -= ITM_MONEY_LARGEST_AMOUNT - aNSM_sack_amount[i];
         }
     }
 
-    /* Add 30k bell bags to the inventory where empty spaces are */
+    /* Add the largest bell bags to the inventory where empty spaces are */
     i = 0;
     while (remain_item_bell > mPr_WALLET_MAX && i < 1) {
         int sack_idx = mPr_GetPossessionItemIdxWithCond(Common_Get(now_private), EMPTY_NO, mPr_ITEM_COND_NORMAL);
@@ -99,8 +109,8 @@ static void mBN_bank_ok(Submenu* submenu, mSM_MenuInfo_c* menu, mBN_Ovl_c* bank_
         if (sack_idx == -1) {
             i++;
         } else {
-            mPr_SetPossessionItem(Common_Get(now_private), sack_idx, ITM_MONEY_30000, mPr_ITEM_COND_NORMAL);
-            remain_item_bell -= 30000;
+            mPr_SetPossessionItem(Common_Get(now_private), sack_idx, ITM_MONEY_LARGEST, mPr_ITEM_COND_NORMAL);
+            remain_item_bell -= ITM_MONEY_LARGEST_AMOUNT;
         }
     }
 
@@ -430,16 +440,16 @@ static void mBN_bank_ovl_init(Submenu* submenu) {
     mBN_now_bell_2_bell(bank_ovl);
     bank_ovl->player_max_bell = mPr_WALLET_MAX;
 
-    for (i = 0; i < MONEY_NUM; i++) {
+    for (i = 0; i < MONEY_BAG_NUM; i++) {
         int sack_sum = mPr_GetPossessionItemSumWithCond(Common_Get(now_private), aNSM_itemNo[i], mPr_ITEM_COND_NORMAL);
 
-        bank_ovl->player_max_bell += sack_sum * aNSM_sack_amount[3];
+        bank_ovl->player_max_bell += sack_sum * ITM_MONEY_LARGEST_AMOUNT;
     }
 
     {
         int sack_sum = mPr_GetPossessionItemSumWithCond(Common_Get(now_private), EMPTY_NO, mPr_ITEM_COND_NORMAL);
 
-        bank_ovl->player_max_bell += sack_sum * aNSM_sack_amount[3];
+        bank_ovl->player_max_bell += sack_sum * ITM_MONEY_LARGEST_AMOUNT;
     }
     bank_ovl->bank_bell = Common_Get(now_private)->bank_account;
     bank_ovl->cursol = 0;

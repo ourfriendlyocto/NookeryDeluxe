@@ -429,7 +429,7 @@ static void mSM_set_drawMode(GRAPH* graph, PreRender* prerender, f32 eye_dist, f
 
 static int mSM_get_groupNo(mActor_name_t item) {
 #ifdef TARGET_PC
-    item = PC_FOOD_BASE(item);
+    item = ITM_MONEY_LOOK(PC_FOOD_BASE(item));
 #endif
     return ITEM_NAME_GET_INDEX(item);
 }

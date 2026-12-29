@@ -11,6 +11,9 @@
 #include "m_needlework.h"
 #include "m_needlework_ovl.h"
 #include "libultra/libultra.h"
+#ifdef TARGET_PC
+#include "pc_town_flag.h"
+#endif
 
 enum {
     aFLAG_ACTION_WAIT,
@@ -148,6 +151,11 @@ static void aFLAG_talk(STRUCTURE_ACTOR* flag, GAME_PLAY* game_play) {
 static void aFLAG_wait(STRUCTURE_ACTOR* flag, GAME_PLAY* game_play) {
     PLAYER_ACTOR* player_actor;
     if (mDemo_Check(mDemo_TYPE_TALK, (ACTOR*)flag) == FALSE) {
+#ifdef TARGET_PC
+        if (!pc_town_flag_can_change(&flag->actor_class)) {
+            return;
+        }
+#endif
         player_actor = get_player_actor_withoutCheck(game_play);
         if (player_actor != NULL) {
             mDemo_Request(mDemo_TYPE_TALK, (ACTOR*)flag, aFLAG_set_talk_info);
@@ -173,6 +181,12 @@ static void aFLAG_menu_end_wait(STRUCTURE_ACTOR* flag, GAME_PLAY* game_play) {
         if (sm_item->item == RSV_NO) {
             design_index = mNW_get_image_no(submenu, sm_item->slot_no) & 7;
 
+#ifdef TARGET_PC
+            if (pc_town_flag_is_town(&flag->actor_class)) {
+                pc_town_flag_set((const u8*)Player_Design_Get(design_index), Player_Palette_Get(design_index));
+                sAdo_OngenTrgStart(0x461, &flag->actor_class.world.position);
+            } else {
+#endif
             bcopy(Player_Design_Get(design_index), Save_GetPointer(island.flag_design.design),
                   sizeof(mNW_original_tex_c));
             osWritebackDCache(Save_GetPointer(island.flag_design.design), sizeof(mNW_original_tex_c));
@@ -183,6 +197,9 @@ static void aFLAG_menu_end_wait(STRUCTURE_ACTOR* flag, GAME_PLAY* game_play) {
             sAdo_OngenTrgStart(0x461, &flag->actor_class.world.position);
 
             mISL_SetNowPlayerAction(4);
+#ifdef TARGET_PC
+            }
+#endif
         }
 
         sAdo_OngenTrgStart(0x163, &flag->actor_class.world.position);
@@ -400,6 +417,19 @@ static void aFLAG_actor_draw(ACTOR* actor, GAME* game) {
         _texture_z_light_fog_prim_npc(graph);
         _texture_z_light_fog_prim_xlu(graph);
 
+#ifdef TARGET_PC
+        if (pc_town_flag_is_town(actor)) {
+            int palette;
+
+            texture = pc_town_flag_get(&palette);
+            if (texture != NULL) {
+                pal = mNW_PaletteIdx2Palette(palette);
+            } else {
+                pal = hakushi_pal;
+                texture = hakushi_tex;
+            }
+        } else
+#endif
         if (Save_Get(island.flag_design).flag_design_set != FALSE) {
             pal = mNW_PaletteIdx2Palette(Save_Get(island.flag_design).palette);
             texture = (u8*)Save_GetPointer(island.flag_design.design);

@@ -2013,6 +2013,20 @@ enum {
 #define ITM_MONEY_100 (ITM_MONEY_30000 + 1) // 0x2103
 #define ITM_MONEY_END ITM_MONEY_100 // 0x2103
 
+#ifdef TARGET_PC
+/* The number mPr_GetAmountForMoneyItem already knows as 99,000 Bells. It looks like the 30,000 Bell bag. */
+#define ITM_MONEY_99000 0x216E
+#define ITM_MONEY_LARGEST ITM_MONEY_99000
+#define ITM_MONEY_LARGEST_AMOUNT 99000
+#define MONEY_BAG_NUM (MONEY_NUM + 1)
+/* The bag whose looks this one uses. Any other item is returned as it is. */
+#define ITM_MONEY_LOOK(item) ((mActor_name_t)((item) == ITM_MONEY_99000 ? ITM_MONEY_30000 : (item)))
+#else
+#define ITM_MONEY_LARGEST ITM_MONEY_30000
+#define ITM_MONEY_LARGEST_AMOUNT 30000
+#define MONEY_BAG_NUM MONEY_NUM
+#endif
+
 #define ITM_TOOL_START 0x2200
 #define ITM_NET ITM_TOOL_START
 #define ITM_AXE 0x2201

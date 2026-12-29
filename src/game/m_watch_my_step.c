@@ -599,13 +599,23 @@ static void mWt_mybell_confirmation_draw(GAME_PLAY* play) {
 }
 
 static u32 get_all_money() {
-    static mActor_name_t fg_name[MONEY_NUM] = { ITM_MONEY_1000, ITM_MONEY_10000, ITM_MONEY_30000, ITM_MONEY_100 };
-    static u32 amount[MONEY_NUM] = { 1000, 10000, 30000, 100 };
+    static mActor_name_t fg_name[MONEY_BAG_NUM] = {
+        ITM_MONEY_1000, ITM_MONEY_10000, ITM_MONEY_30000, ITM_MONEY_100,
+#ifdef TARGET_PC
+        ITM_MONEY_99000,
+#endif
+    };
+    static u32 amount[MONEY_BAG_NUM] = {
+        1000, 10000, 30000, 100,
+#ifdef TARGET_PC
+        99000,
+#endif
+    };
 
     u32 money = Common_Get(now_private)->inventory.wallet;
     int i;
 
-    for (i = 0; i < MONEY_NUM; i++) {
+    for (i = 0; i < MONEY_BAG_NUM; i++) {
         int sum = mPr_GetPossessionItemSumWithCond(Common_Get(now_private), fg_name[i], mPr_ITEM_COND_NORMAL);
         money += sum * amount[i];
     }

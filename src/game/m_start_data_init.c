@@ -107,7 +107,7 @@ static void mSDI_ClearMoneyPlayerHomeStationBlock() {
                 for (ut_x = 0; ut_x < UT_X_NUM; ut_x++) {
                     item = *items;
 
-                    if (item >= ITM_MONEY_START && item <= ITM_MONEY_END) {
+                    if ((item >= ITM_MONEY_START && item <= ITM_MONEY_END) || item == ITM_MONEY_LARGEST) {
                         mPB_keep_item(item);
                         *items = EMPTY_NO;
 
