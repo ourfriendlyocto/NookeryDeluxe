@@ -1972,6 +1972,14 @@ static void _mBGMPsComp_make_ps_fanfare(u8 bgm_num, u16 stop_type) {
 }
 
 extern void mBGMPsComp_make_ps_fanfare(u8 bgm_num, u16 stop_type) {
+#ifdef TARGET_PC
+    /* The short tune for catching or digging something up. It used to cut off the town's music every time.
+     * The ones for rare moments, like a full set of bugs or a golden tool, still play. */
+    if (bgm_num == 0x28) {
+        return;
+    }
+#endif
+
     _mBGMPsComp_make_ps_fanfare(bgm_num, stop_type);
 }
 
