@@ -2917,9 +2917,60 @@ static void aMR_SetFtrDemoMsg(MY_ROOM_ACTOR* my_room) {
     }
 }
 
+#ifdef TARGET_PC
+/* Z turns the furniture standing on the table in front of the player by a quarter, and leaves the table alone. It
+ * looks for it the way picking it up does. */
+static void aMR_TurnFurnitureOnTable(MY_ROOM_ACTOR* my_room, GAME* game) {
+    ACTOR* playerx = GET_PLAYER_ACTOR_GAME_ACTOR(game);
+    int ut_x;
+    int ut_z;
+    int i;
+
+    if (!chkTrigger(BUTTON_Z) || my_room->state != 0 || my_room->demo_flag || my_room->parent_ftr.ftrID != -1 ||
+        my_room->pickup_info.pickup_flag == TRUE || my_room->emu_info.request_flag == TRUE ||
+        ((GAME_PLAY*)game)->submenu.process_status != mSM_PROCESS_WAIT || !mMsg_CHECK_MAINHIDE() ||
+        mPlib_get_player_actor_main_index(game) != mPlayer_INDEX_WAIT) {
+        return;
+    }
+
+    aMR_Wpos2PlaceNumber(&ut_x, &ut_z, playerx->world.position, 0);
+    for (i = 0; i < 3; i++) {
+        int target_ut_x = ut_x;
+        int target_ut_z = ut_z;
+        int ftrID;
+        xyz_t pos;
+        f32 dx;
+        f32 dz;
+
+        aMR_GetPlayerLookAtUnit(&target_ut_x, &target_ut_z, playerx->shape_info.rotation.y, i);
+        mFI_UtNum2CenterWpos(&pos, target_ut_x, target_ut_z);
+        dx = playerx->world.position.x - pos.x;
+        dz = playerx->world.position.z - pos.z;
+
+        if (SQ(dx) + SQ(dz) <= SQ(56.0f) &&
+            aMR_UnitNum2FtrItemNoFtrID(NULL, &ftrID, target_ut_x, target_ut_z, mCoBG_LAYER1) &&
+            l_aMR_work.used_list[ftrID]) {
+            FTR_ACTOR* ftr_actor = &l_aMR_work.ftr_actor_list[ftrID];
+
+            if (ftr_actor->state == aFTR_STATE_STOP) {
+                ftr_actor->state = aFTR_STATE_LROTATE;
+                ftr_actor->angle_y_target = ftr_actor->angle_y + 90.0f;
+                aMR_SetFurniture2FG(ftr_actor, ftr_actor->position, TRUE);
+                aMR_SetRotateSE(ftr_actor);
+                mMkRm_ReportChangePlayerRoom();
+            }
+            return;
+        }
+    }
+}
+#endif
+
 static void aMR_HouseOwnerMove(u32 player_no, ACTOR* actorx, GAME* game) {
     MY_ROOM_ACTOR* my_room = (MY_ROOM_ACTOR*)actorx;
 
+#ifdef TARGET_PC
+    aMR_TurnFurnitureOnTable(my_room, game);
+#endif
     aMR_FurnitureMoveFunction(actorx, game);
     aMR_PreparePlayerAction(actorx, game);
     aMR_CheckControllerNeutral(my_room);
