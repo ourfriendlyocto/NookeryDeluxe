@@ -965,6 +965,25 @@ static mTG_tag_word_c* mTG_field_ticket_bury[] = {
     &mTG_tag_word_zimenniumeru, &mTG_tag_word_yameru,
 };
 
+#ifdef TARGET_PC
+static void mTG_bury_all_proc(Submenu*, mSM_MenuInfo_c*);
+
+static mTG_tag_word_c mTG_tag_word_bury_all = {
+    "Bury            ",
+    &mTG_bury_all_proc,
+};
+
+static mTG_tag_word_c mTG_tag_word_plant_one = {
+    "Plant One       ",
+    &mTG_bury_proc,
+};
+
+static mTG_tag_word_c* mTG_field_basket_bury[] = {
+    &mTG_tag_word_zenbutukamu, &mTG_tag_word_1maitukamu, &mTG_tag_word_zimennioku,
+    &mTG_tag_word_bury_all,    &mTG_tag_word_plant_one,  &mTG_tag_word_yameru,
+};
+#endif
+
 static mTG_tag_word_c* mTG_room_ticket[] = {
     &mTG_tag_word_zenbutukamu,
     &mTG_tag_word_1maitukamu,
@@ -1310,6 +1329,7 @@ static mTG_tag_data_c mTG_label_table[] = {
     { mTG_field_cloth_bury, ARRAY_COUNT(mTG_field_cloth_bury) },             /* mTG_TYPE_FIELD_CLOTH_BURY */
     { mTG_room_cloth, ARRAY_COUNT(mTG_room_cloth) },                         /* mTG_TYPE_ROOM_CLOTH */
     { mTG_other_cloth, ARRAY_COUNT(mTG_other_cloth) },                       /* mTG_TYPE_OTHER_CLOTH */
+    { mTG_field_basket_bury, ARRAY_COUNT(mTG_field_basket_bury) },           /* mTG_TYPE_FIELD_BASKET_BURY */
 #endif
 };
 
@@ -5302,6 +5322,18 @@ static void mTG_bury_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
     }
 }
 
+#ifdef TARGET_PC
+static void mTG_bury_all_proc(Submenu* submenu, mSM_MenuInfo_c* menu_info) {
+    int idx = mTG_get_table_idx(&submenu->overlay->tag_ovl->tags[0]);
+
+    mPlib_request_main_putin_scoop_from_submenu(&submenu->overlay->inventory_ovl->shovel_pos,
+                                                Now_Private->inventory.pockets[idx], FALSE);
+    mPr_SetPossessionItem(Now_Private, idx, EMPTY_NO, mPr_ITEM_COND_NORMAL);
+    mTG_return_tag_init(submenu, mTG_TYPE_NONE, mTG_RETURN_CLOSE);
+    mTG_close_window(submenu, menu_info, TRUE);
+}
+#endif
+
 static void mTG_insect_release_sub(mActor_name_t item, int gold_scoop) {
     if (ITEM_IS_WISP(item)) {
         mPlib_request_main_release_creature_insect_from_submenu(aINS_INSECT_TYPE_SPIRIT, gold_scoop);
@@ -7278,6 +7310,13 @@ static int mTG_select_tag_decide_item_normal(Submenu* submenu, mActor_name_t ite
                 ret_tag_type = mTG_TYPE_FIELD_HUKUBUKURO_BURY;
             } else if (ret_tag_type == mTG_TYPE_FIELD_TICKET) {
                 ret_tag_type = mTG_TYPE_FIELD_TICKET_BURY;
+#ifdef TARGET_PC
+                /* Things that grow can go in as a whole basket or as one to plant */
+                if (PC_FOOD_IS_STACK(item) && PC_FOOD_BASE(item) != ITM_FOOD_MUSHROOM &&
+                    PC_FOOD_BASE(item) != ITM_FOOD_CANDY) {
+                    ret_tag_type = mTG_TYPE_FIELD_BASKET_BURY;
+                }
+#endif
             }
         }
     }

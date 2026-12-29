@@ -1411,6 +1411,12 @@ static mActor_name_t mFM_LostStructure(mActor_name_t now, mActor_name_t original
     if (now >= DUMMY_NPC_HOUSE_START && now <= DUMMY_NPC_HOUSE_END) {
         return NPC_HOUSE_START + (now - DUMMY_NPC_HOUSE_START);
     }
+    if (now >= DUMMY_MAILBOX0 && now <= DUMMY_MAILBOX3) {
+        return ACTOR_PROP_MAILBOX0 + (now - DUMMY_MAILBOX0);
+    }
+    if (now >= DUMMY_HANIWA0 && now < DUMMY_HANIWA0 + 4) {
+        return ACTOR_PROP_HANIWA0 + (now - DUMMY_HANIWA0);
+    }
     if (now == DUMMY_FLAG) {
         return FLAG;
     }
