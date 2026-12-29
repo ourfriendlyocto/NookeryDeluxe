@@ -22,6 +22,10 @@ ACTOR_PROFILE Shop_Design_Profile = {
     NULL,
 };
 
+#ifdef TARGET_PC
+#define aSD_IS_SONG(item) ((item) >= ITM_MINIDISK_START && (item) < ITM_MINIDISK_START + MINIDISK_NUM)
+#endif
+
 static mActor_name_t aSD_ItemName2ReservePointName(mActor_name_t item) {
     int tanuki_shop_status = Common_Get(tanuki_shop_status);
 
@@ -56,6 +60,12 @@ static mActor_name_t aSD_ItemName2ReservePointName(mActor_name_t item) {
     if (item == RSV_SHOP_SOLD_CARPET) {
         return RSV_SHOP_CARPET;
     }
+
+#ifdef TARGET_PC
+    if (aSD_IS_SONG(item)) {
+        return RSV_SHOP_PAPER;
+    }
+#endif
 
     if (item >= ITM_WALL_START && item <= (ITM_WALL_END - 4)) {
         return RSV_SHOP_WALL;
@@ -334,6 +344,9 @@ static mActor_name_t aSD_UnitNum2ItemNo(int ux, int uz) {
         (item >= ITM_SAPLING && item <= ITM_CEDAR_SAPLING) ||
         (item >= ITM_WHITE_PANSY_BAG && item <= ITM_YELLOW_TULIP_BAG) ||
         (item >= ITM_DIARY00 && item <= ITM_DIARY15) ||
+#ifdef TARGET_PC
+        aSD_IS_SONG(item) ||
+#endif
         (item == ITM_FOOD_CANDY) ||
         (item == RSV_FE1F) ||
         (item == ITM_HUKUBUKURO_BAG) ||
@@ -365,6 +378,11 @@ static int aSD_ReportGoodsSales(int ux, int uz) {
     if (Common_Get(clip).shop_design_clip != NULL) {
         SHOP_DESIGN_ACTOR* shop_design = Common_Get(clip).shop_design_clip->design_actor;
 
+#ifdef TARGET_PC
+        if (aSD_IS_SONG(item)) {
+            price = mSP_SONG_PRICE;
+        }
+#endif
         mSP_PlusSales(price);
         if (item == ITM_HUKUBUKURO_BAG) {
             mSP_ShopSaleReport(item, shop_design->goods_list, shop_design->goods_list_max, RSV_SHOP_SOLD_PLANT);
@@ -431,6 +449,12 @@ static int aSD_ReportGoodsSales(int ux, int uz) {
         if (item >= ITM_DIARY00 && item <= ITM_DIARY15) {
             rsv_item = RSV_SHOP_SOLD_PAPER;
         }
+
+#ifdef TARGET_PC
+        if (aSD_IS_SONG(item)) {
+            rsv_item = RSV_SHOP_SOLD_PAPER;
+        }
+#endif
 
         if (Common_Get(tanuki_shop_status) == mSP_TANUKI_SHOP_STATUS_EVENT && mEv_CheckEvent(mEv_SPNPC_SHOP) == FALSE) {
             return FALSE;

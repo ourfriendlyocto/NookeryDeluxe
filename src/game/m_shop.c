@@ -871,6 +871,12 @@ static void mSP_MakeRandomGoodsList(GAME* game, int* count, mActor_name_t* goods
         /* no grab bag sale, so roll paper & diaries */
         mSP_SelectRandomItem_New(game, goods_list + count[0], goods_count[mSP_GOODS_TYPE_PAPER], NULL, 0,
                                  mSP_KIND_PAPER, mSP_LISTTYPE_ABC, FALSE);
+#ifdef TARGET_PC
+        /* On Sundays a K.K. Slider song takes the last stationery spot */
+        if (Common_Get(time.rtc_time).weekday == lbRTC_SUNDAY && goods_count[mSP_GOODS_TYPE_PAPER] != 0) {
+            mSP_RandomMDSelect(goods_list + count[0] + goods_count[mSP_GOODS_TYPE_PAPER] - 1, 1);
+        }
+#endif
         count[0] += goods_count[mSP_GOODS_TYPE_PAPER];
 
         /* only roll diaries for Nookway or higher */

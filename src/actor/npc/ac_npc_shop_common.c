@@ -529,6 +529,11 @@ static void aNSC_set_item_str(ACTOR* actorx) {
 
     aNSC_set_item_name_str(item, 0);
     value = mSP_ItemNo2ItemPrice(item);
+#ifdef TARGET_PC
+    if (ITEM_NAME_GET_TYPE(item) == NAME_TYPE_ITEM1 && ITEM_NAME_GET_CAT(item) == ITEM1_CAT_MINIDISK) {
+        value = mSP_SONG_PRICE;
+    }
+#endif
     aNSC_set_value_str(value, 4);
     shop_common->value = value;
 }
