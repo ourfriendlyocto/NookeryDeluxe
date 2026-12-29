@@ -720,6 +720,15 @@ static mTG_tag_word_c* mTG_field_release[] = {
     &mTG_tag_word_yameru,
 };
 
+#ifdef TARGET_PC
+static mTG_tag_word_c* mTG_field_creature[] = {
+    &mTG_tag_word_tukamu,
+    &mTG_tag_word_nigasu,
+    &mTG_tag_word_zimennioku,
+    &mTG_tag_word_yameru,
+};
+#endif
+
 static mTG_tag_word_c* mTG_catch_item[] = {
     &mTG_tag_word_tukamu,
     &mTG_tag_word_yameru,
@@ -1213,6 +1222,9 @@ static mTG_tag_data_c mTG_label_table[] = {
     { mTG_dump_item, ARRAY_COUNT(mTG_dump_item) },                           /* mTG_TYPE_DUMP_ITEM */
     { mTG_field_sign, ARRAY_COUNT(mTG_field_sign) },                         /* mTG_TYPE_FIELD_SIGN */
     { mTG_field_balloon, ARRAY_COUNT(mTG_field_balloon) },                   /* mTG_TYPE_FIELD_BALLOON */
+#ifdef TARGET_PC
+    { mTG_field_creature, ARRAY_COUNT(mTG_field_creature) },                 /* mTG_TYPE_FIELD_CREATURE */
+#endif
     { mTG_tag_nw_select_change, ARRAY_COUNT(mTG_tag_nw_select_change) },     /* mTG_TYPE_TAG_NW_SELECT_CHANGE */
     { mTG_tag_nw_select_put, ARRAY_COUNT(mTG_tag_nw_select_put) },           /* mTG_TYPE_TAG_NW_SELECT_PUT */
     { NULL, 0 },                                                             /* mTG_TYPE_76 */
@@ -4568,7 +4580,12 @@ static int mTG_mark_main_sub(Submenu* submenu, int menu_type, int param, int tab
             if ((mode == mTG_MARK_CHK || mode == mTG_MARK_OFF || mode == mTG_MARK_CLR) ||
                 (item != EMPTY_NO && cond == mPr_ITEM_COND_NORMAL && !ITEM_IS_EXERCISE_CARD(item) &&
                  item != ITM_KNIFE_AND_FORK && !ITEM_IS_BALLOON(item) &&
+#ifdef TARGET_PC
+                 (type != NAME_TYPE_ITEM1 || (category != ITEM1_CAT_FISH && category != ITEM1_CAT_INSECT) ||
+                  (mark_type == mTG_MARK_TYPE_INV_FG_ITEM && !ITEM_IS_WISP(item))) &&
+#else
                  (type != NAME_TYPE_ITEM1 || (category != ITEM1_CAT_FISH && category != ITEM1_CAT_INSECT)) &&
+#endif
                  (mark_type != mTG_MARK_TYPE_INV_FG_ITEM ||
                   (mark_type == mTG_MARK_TYPE_INV_FG_ITEM && item != ITM_SIGNBOARD)) &&
                  (mark_type != mTG_MARK_TYPE_INV_PLAYERROOM_ITEM ||
@@ -6842,7 +6859,11 @@ static int mTG_select_tag_decide_item_normal(Submenu* submenu, mActor_name_t ite
         mTG_TYPE_FIELD_LETTER,     // ITEM1_CAT_PAPER
         mTG_TYPE_FIELD_DEFAULT,    // ITEM1_CAT_MONEY
         mTG_TYPE_FIELD_DEFAULT,    // ITEM1_CAT_TOOL
+#ifdef TARGET_PC
+        mTG_TYPE_FIELD_DEFAULT, // ITEM1_CAT_FISH
+#else
         mTG_TYPE_CATCH_ITEM,       // ITEM1_CAT_FISH
+#endif
         mTG_TYPE_FIELD_DEFAULT,    // ITEM1_CAT_CLOTH
         mTG_TYPE_FIELD_DEFAULT,    // ITEM1_CAT_ETC
         mTG_TYPE_FIELD_DEFAULT,    // ITEM1_CAT_CARPET
@@ -6852,7 +6873,11 @@ static int mTG_select_tag_decide_item_normal(Submenu* submenu, mActor_name_t ite
         mTG_TYPE_FIELD_DEFAULT,    // ITEM1_CAT_MINIDISK
         mTG_TYPE_FIELD_DEFAULT,    // ITEM1_CAT_DUMMY
         mTG_TYPE_FIELD_TICKET,     // ITEM1_CAT_TICKET
+#ifdef TARGET_PC
+        mTG_TYPE_FIELD_CREATURE, // ITEM1_CAT_INSECT
+#else
         mTG_TYPE_FIELD_RELEASE,    // ITEM1_CAT_INSECT
+#endif
         mTG_TYPE_FIELD_HUKUBUKURO, // ITEM1_CAT_HUKUBUKURO
         mTG_TYPE_FIELD_DEFAULT,    // ITEM1_CAT_KABU
     };
@@ -6990,9 +7015,16 @@ static int mTG_select_tag_decide_item_normal(Submenu* submenu, mActor_name_t ite
 
     if (inv_ovl != NULL) {
         if (type == NAME_TYPE_ITEM1 && category == ITEM1_CAT_FISH && inv_ovl->release_flag == TRUE) {
+#ifdef TARGET_PC
+            ret_tag_type = mTG_TYPE_FIELD_CREATURE;
+#else
             ret_tag_type = mTG_TYPE_FIELD_RELEASE;
+#endif
         } else if ((ITEM_IS_SCOOP(Now_Private->equipment) || ITEM_IS_GOLD_SCOOP(Now_Private->equipment)) &&
                    inv_ovl->shovel_flag == TRUE && item != ITM_SIGNBOARD &&
+#ifdef TARGET_PC
+                   (type != NAME_TYPE_ITEM1 || category != ITEM1_CAT_FISH) &&
+#endif
                    (type != NAME_TYPE_ITEM1 || category != ITEM1_CAT_INSECT)) {
             if (ret_tag_type == mTG_TYPE_FIELD_DEFAULT) {
                 ret_tag_type = mTG_TYPE_FIELD_DEFAULT_BURY;
