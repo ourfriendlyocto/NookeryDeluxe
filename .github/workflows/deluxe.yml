@@ -44,10 +44,19 @@ jobs:
           path: build/NookeryDeluxe-Windows.zip
           if-no-files-found: error
 
-  # Both in one job, because GitHub does not always have two Macs to spare.
   mac:
     if: github.repository != 'flyngmt/Nookery'
-    runs-on: macos-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: x-macos-ci-arm64
+            runner: macos-latest
+            file: NookeryDeluxe-Mac-AppleSilicon.zip
+          - preset: x-macos-ci-x86_64
+            runner: macos-15-intel
+            file: NookeryDeluxe-Mac-Intel.zip
     steps:
       - uses: actions/checkout@v7
         with:
@@ -56,23 +65,21 @@ jobs:
       # The version counts the changes since Nookery 1.0.0. Forks do not get the tag.
       - run: git tag v1.0.0 79f870a30b2f0743994d2ba2ead22e8f1c1e55f7 || true
         shell: bash
+      - name: Use the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
       - uses: mozilla-actions/sccache-action@v0.0.11
-      - name: Build for M-series chips
-        run: |
-          cmake --preset x-macos-ci-arm64
-          cmake --build --preset x-macos-ci-arm64
-          (cd build/install && ditto -c -k --norsrc --noextattr --noacl --keepParent Nookery.app ../NookeryDeluxe-Mac-AppleSilicon.zip)
-          rm -rf build/install
-      - name: Build for Intel chips
-        run: |
-          cmake --preset x-macos-ci-x86_64
-          cmake --build --preset x-macos-ci-x86_64
-          (cd build/install && ditto -c -k --norsrc --noextattr --noacl --keepParent Nookery.app ../NookeryDeluxe-Mac-Intel.zip)
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }}
+      - name: Package
+        working-directory: build/install
+        run: ditto -c -k --norsrc --noextattr --noacl --keepParent Nookery.app "../${{ matrix.file }}"
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
         with:
-          name: mac
-          path: build/NookeryDeluxe-Mac-*.zip
+          name: ${{ matrix.preset }}
+          path: build/${{ matrix.file }}
           if-no-files-found: error
 
   release:
@@ -98,6 +105,19 @@ jobs:
           # No v in front, because the builds look for the nearest tag that has one.
           version=$(git describe --tags --long --match 'v*' | sed -E 's/^v//; s/-g[0-9a-f]+$//')
           old=$(gh release list --json tagName --jq '.[].tagName')
+          # GitHub sometimes has no Mac to spare. Then the file from last time stays until the next build.
+          kept=""
+          for tag in $old; do
+            mkdir -p before
+            gh release download "$tag" --dir before --skip-existing || true
+          done
+          for file in before/*.zip; do
+            name=$(basename "$file")
+            if [ -f "$file" ] && [ ! -f "files/$name" ]; then
+              mv "$file" files/
+              kept="$kept $name"
+            fi
+          done
           {
             echo "The newest build, made automatically from the latest changes."
             echo
@@ -107,6 +127,10 @@ jobs:
             echo
             echo "No game files are included. You need your own disc image of the USA version of Animal Crossing."
             echo
+            if [ -n "$kept" ]; then
+              echo "Still from the version before, because GitHub could not build it this time:$kept"
+              echo
+            fi
             echo "Latest change: $(git log -1 --format=%s)"
           } > notes.md
           for tag in $old; do gh release delete "$tag" --yes --cleanup-tag; done
