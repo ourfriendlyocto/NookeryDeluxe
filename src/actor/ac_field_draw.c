@@ -8,6 +8,9 @@
 #include "m_common_data.h"
 #include "m_rcp.h"
 #include "sys_matrix.h"
+#ifdef TARGET_PC
+#include "pc_train_wall.h"
+#endif
 
 static void Bg_Draw_Actor_ct(ACTOR* actorx, GAME* game);
 static void Bg_Draw_Actor_dt(ACTOR* actorx, GAME* game);
@@ -72,6 +75,11 @@ static aFD_offset_c aFD_block_offset_table[] = {
     { -1, 1 },  // bot-left
     { 1, 1 },   // bot-right
 };
+
+#ifdef TARGET_PC
+extern Gfx rom_train_in_model[];
+extern Gfx rom_train_in_modelT[];
+#endif
 
 static Gfx* aFD_MakeEnvSetDisplayList(u8 r, u8 g, u8 b, u8 a, GAME* game) {
     Gfx* gfx = GRAPH_ALLOC_TYPE(game->graph, Gfx, 2);
@@ -405,6 +413,11 @@ static void aFD_DrawBg(Gfx* gfx, int exists, GAME* game) {
         gSPDisplayList(NEXT_BG_OPA_DISP, aFD_cull_set_model);
 
         CLOSE_DISP(game->graph);
+#ifdef TARGET_PC
+        if (gfx == rom_train_in_model) {
+            pc_train_wall_draw(game->graph);
+        }
+#endif
     }
 }
 
@@ -422,6 +435,11 @@ static void aFD_DrawXluBg(Gfx* gfx, int exists, GAME* game) {
         gSPDisplayList(NEXT_POLY_XLU_DISP, gfx);
 
         CLOSE_DISP(game->graph);
+#ifdef TARGET_PC
+        if (gfx == rom_train_in_modelT) {
+            pc_train_glass_draw(game->graph);
+        }
+#endif
     }
 }
 

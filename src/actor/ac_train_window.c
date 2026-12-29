@@ -219,6 +219,64 @@ static int aTrainWindow_GetTreePalletIdx() {
     return 0;
 }
 
+#ifdef TARGET_PC
+extern Vtx rom_train_out_v[];
+
+/* The sky ends right behind the window that a 4:3 picture shows. Move its near edge up to the camera, for the part of
+ * the wall that wide screens show. The texture carries on at the same scale. */
+static void aTrainWindow_ExtendSky(void) {
+    static int done = FALSE;
+    const int camera_z = 8000; /* 400 in the world */
+    Vtx* quad;
+    int near_z;
+    int i;
+    int j;
+
+    if (done) {
+        return;
+    }
+    done = TRUE;
+
+    quad = rom_train_out_v[0].v.ob[0] + rom_train_out_v[2].v.ob[0] <=
+                   rom_train_out_v[4].v.ob[0] + rom_train_out_v[6].v.ob[0]
+               ? &rom_train_out_v[0]
+               : &rom_train_out_v[4];
+    near_z = -32768;
+    for (i = 0; i < 4; i++) {
+        near_z = MAX(near_z, quad[i].v.ob[2]);
+    }
+
+    for (i = 0; i < 4; i++) {
+        Vtx_t* v = &quad[i].v;
+        const Vtx_t* far_v = NULL;
+
+        if (near_z - v->ob[2] > 16 || v->ob[2] >= camera_z) {
+            continue;
+        }
+
+        /* The far corner at the same height */
+        for (j = 0; j < 4; j++) {
+            if (near_z - quad[j].v.ob[2] > 16 &&
+                (far_v == NULL || ABS(quad[j].v.ob[1] - v->ob[1]) < ABS(far_v->ob[1] - v->ob[1]))) {
+                far_v = &quad[j].v;
+            }
+        }
+
+        if (far_v != NULL) {
+            f32 ratio = (f32)(camera_z - far_v->ob[2]) / (f32)(v->ob[2] - far_v->ob[2]);
+            f32 s = far_v->tc[0] + (v->tc[0] - far_v->tc[0]) * ratio;
+            f32 t = far_v->tc[1] + (v->tc[1] - far_v->tc[1]) * ratio;
+
+            v->ob[0] = (s16)(far_v->ob[0] + (v->ob[0] - far_v->ob[0]) * ratio);
+            v->ob[1] = (s16)(far_v->ob[1] + (v->ob[1] - far_v->ob[1]) * ratio);
+            v->ob[2] = camera_z;
+            v->tc[0] = (s16)CLAMP(s, -32768.0f, 32767.0f);
+            v->tc[1] = (s16)CLAMP(t, -32768.0f, 32767.0f);
+        }
+    }
+}
+#endif
+
 static void Train_Window_Actor_ct(ACTOR* actor, GAME* game) {
     TRAIN_WINDOW_ACTOR* window = (TRAIN_WINDOW_ACTOR*)actor;
 
@@ -248,6 +306,9 @@ static void Train_Window_Actor_ct(ACTOR* actor, GAME* game) {
             window->tree_scroll_subtexels = 0;
             break;
     }
+#ifdef TARGET_PC
+    aTrainWindow_ExtendSky();
+#endif
     window->pallete_id = aTrainWindow_GetTreePalletIdx();
     window->current_pallete = aTrainWindow_tree_pal_table[window->pallete_id];
     window->TreeScrollx = 500;
