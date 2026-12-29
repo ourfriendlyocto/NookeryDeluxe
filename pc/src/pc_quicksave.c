@@ -1,0 +1,79 @@
+#include "pc_quicksave.h"
+
+#include "audio.h"
+#include "game.h"
+#include "m_card.h"
+#include "m_common_data.h"
+#include "m_event.h"
+#include "m_field_info.h"
+#include "m_font.h"
+#include "m_land.h"
+#include "m_private.h"
+
+#include <string.h>
+
+#define MESSAGE_FRAMES 120.0f
+
+static const char* s_message;
+static f32 s_message_frames;
+
+static void show(const char* message) {
+    s_message = message;
+    s_message_frames = MESSAGE_FRAMES;
+}
+
+void pc_quicksave(void) {
+    u32 reset_code;
+    int chan;
+    int result;
+
+    /* Houses only write their furniture back when the player leaves, and a visitor's own town is not the one
+     * that is loaded, so both would save something half done. */
+    if (Common_Get(field_type) != mFI_FIELDTYPE2_FG || mFI_CheckInIsland() || mLd_PlayerManKindCheck() ||
+        mEv_CheckFirstJob() || mEv_IsTitleDemo() || Now_Private == NULL) {
+        show("You can only save outside in your own town.");
+        sAdo_SysTrgStart(NA_SE_MENU_EXIT);
+        return;
+    }
+
+    /* Mode 1 is the save made at a door. It keeps spirits and the money rock, unlike saving and quitting. The
+     * saved file says the game was closed properly, so quitting after this does not wake up Resetti. */
+    reset_code = Now_Private->reset_code;
+    Now_Private->reset_code = 0;
+    result = mCD_SaveHome_bg(1, &chan);
+    Now_Private->reset_code = reset_code;
+
+    if (result == mCD_TRANS_ERR_NONE) {
+        show("Saved!");
+        sAdo_SysTrgStart(NA_SE_PAGE_OKURI);
+    } else {
+        show("Your town could not be saved.");
+        sAdo_SysTrgStart(NA_SE_MENU_EXIT);
+    }
+}
+
+void pc_quicksave_draw(void* game_p) {
+    GAME* game = (GAME*)game_p;
+    int len;
+    f32 x;
+
+    if (s_message == NULL) {
+        return;
+    }
+
+    s_message_frames -= (f32)game->graph->dt_num_60fps_frames;
+    if (s_message_frames <= 0.0f) {
+        s_message = NULL;
+        return;
+    }
+
+    len = (int)strlen(s_message);
+    x = 160.0f - (f32)mFont_GetStringWidth((u8*)s_message, len, TRUE) * 0.75f * 0.5f;
+
+    mFont_SetMatrix(game->graph, mFont_MODE_FONT);
+    mFont_SetLineStrings(game, (u8*)s_message, len, x + 1.0f, 25.0f, 40, 30, 20, 255, FALSE, TRUE, 0.75f, 0.75f,
+                         mFont_MODE_FONT);
+    mFont_SetLineStrings(game, (u8*)s_message, len, x, 24.0f, 255, 250, 225, 255, FALSE, TRUE, 0.75f, 0.75f,
+                         mFont_MODE_FONT);
+    mFont_UnSetMatrix(game->graph, mFont_MODE_FONT);
+}

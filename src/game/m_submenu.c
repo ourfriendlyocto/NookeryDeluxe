@@ -11,6 +11,9 @@
 #ifdef PC_ENHANCEMENTS
 #include "m_museum_display.h"
 #endif
+#ifdef TARGET_PC
+#include "pc_quicksave.h"
+#endif
 
 static mSM_dlftbl_c SubmenuArea_dlftbl[mSM_DLF_NUM] = { { NULL, 0, 0, 0, 0, 0, "submenu_ovl" },
                                                         { NULL, 0, 0, 0, 0, 0, "player_actor" } };
@@ -265,6 +268,16 @@ extern void mSM_submenu_ctrl(GAME_PLAY* play) {
     if (play->fb_wipe_mode != WIPE_MODE_NONE) {
         return;
     }
+
+#ifdef TARGET_PC
+    if (chkButton(BUTTON_Z) && chkTrigger(BUTTON_START)) {
+        if (Common_Get(reset_flag) == FALSE && submenu->start_refuse == FALSE && submenu->start_refuse_timer == 0 &&
+            mPlib_able_submenu_type1((GAME*)play) && mEv_CheckFirstIntro() == FALSE) {
+            pc_quicksave();
+        }
+        return;
+    }
+#endif
 
     open_inventory = FALSE;
     if (chkTrigger(mSM_INV_BUTTON_0) || chkTrigger(mSM_INV_BUTTON_1)) {

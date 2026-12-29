@@ -41,6 +41,7 @@
 #include "padmgr.h"
 #ifdef TARGET_PC
 #include "pc_diag.h"
+#include "pc_quicksave.h"
 #include "pc_platform.h"
 #endif
 
@@ -838,6 +839,9 @@ static void Game_play_draw(GAME_PLAY* play) {
             PC_DIAG(3, "Game_play_draw: bump done, drawing\n");
             watch_my_step_draw(play);
             banti_draw(play);
+#ifdef TARGET_PC
+            pc_quicksave_draw(&play->game);
+#endif
             mSM_submenu_draw(&play->submenu, (GAME*)play);
         }
     }
