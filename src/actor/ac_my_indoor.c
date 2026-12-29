@@ -8,6 +8,9 @@
 #include "m_rcp.h"
 #include "m_mark_room.h"
 #include "sys_matrix.h"
+#ifdef TARGET_PC
+#include "m_home.h"
+#endif
 
 enum {
     aMI_ROOM_KIND_S,
@@ -239,6 +242,22 @@ static void aNI_SetFloorSE(s16 floor_idx) {
     }
 }
 
+#ifdef TARGET_PC
+/* The basement's own model has its stone walls and floor baked in. Once redecorated, it is drawn with the model of the
+ * large main room, which is the same size. */
+static void aMI_UpdateBasementKind(MY_INDOOR_ACTOR* my_indoor) {
+    if (mSc_IS_SCENE_BASEMENT(Save_Get(scene_no))) {
+        my_indoor->room_kind =
+            mHm_CheckBasementRedecorated(aMI_GetPlayerRoomIdx()) ? aMI_ROOM_KIND_L : aMI_ROOM_KIND_BASEMENT;
+        if (my_indoor->room_kind == aMI_ROOM_KIND_BASEMENT) {
+            Common_Set(floor_idx, FLOOR_BASEMENT);
+        } else {
+            aNI_SetFloorSE(my_indoor->floor_num);
+        }
+    }
+}
+#endif
+
 static void aMI_MyIndoorDma(ACTOR* actorx, GAME* game) {
     MY_INDOOR_ACTOR* my_indoor = (MY_INDOOR_ACTOR*)actorx;
 
@@ -250,6 +269,9 @@ static void aMI_MyIndoorDma(ACTOR* actorx, GAME* game) {
     } else {
         aNI_SetFloorSE(my_indoor->floor_num);
     }
+#ifdef TARGET_PC
+    aMI_UpdateBasementKind(my_indoor);
+#endif
 }
 
 static mActor_name_t aMI_ChangeWall(mActor_name_t item);
@@ -738,6 +760,9 @@ static void aMI_Change2ReservedWall(ACTOR* actorx, GAME* game) {
                     my_indoor->wall_num;
                 mRmTp_SetNowSceneOriginalWallStatus((u8)my_indoor->wall_is_original_design);
             }
+#ifdef TARGET_PC
+            aMI_UpdateBasementKind(my_indoor);
+#endif
 
             mMkRm_ReportChangePlayerRoom();
             sAdo_SysTrgStart(0x11B);
@@ -771,6 +796,9 @@ static void aMI_Change2ReservedFloor(ACTOR* actorx, GAME* game) {
             }
 
             aNI_SetFloorSE(my_indoor->floor_num);
+#ifdef TARGET_PC
+            aMI_UpdateBasementKind(my_indoor);
+#endif
             sAdo_SysTrgStart(0x11B);
             mMkRm_ReportChangePlayerRoom();
         }
@@ -785,10 +813,12 @@ static void My_Indoor_Actor_move(ACTOR* actorx, GAME* game) {
 static mActor_name_t aMI_ChangeCarpet(mActor_name_t item) {
     mActor_name_t old_floor;
 
+#ifndef TARGET_PC
     // Do not allow changing the floor in the basement
     if (mFI_GetNowPlayerHouseFloorNo() == 2) {
         return EMPTY_NO;
     }
+#endif
 
     if (Common_Get(clip).my_indoor_clip != NULL &&
         (item >= ITM_CARPET00 && item < (ITM_CARPET00 + FLOOR_PLAYER_ROOM_END))) {
@@ -834,10 +864,12 @@ static mActor_name_t aMI_FloorIdx2ChangeFloor(int idx, int is_original_flag) {
 static mActor_name_t aMI_ChangeWall(mActor_name_t item) {
     mActor_name_t old_wall;
 
+#ifndef TARGET_PC
     // Do not allow changing the wall in the basement
     if (mFI_GetNowPlayerHouseFloorNo() == 2) {
         return EMPTY_NO;
     }
+#endif
 
     if (Common_Get(clip).my_indoor_clip != NULL) {
         MY_INDOOR_ACTOR* my_indoor = Common_Get(clip).my_indoor_clip->my_indoor_actor_p;

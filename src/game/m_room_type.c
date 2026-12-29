@@ -7,6 +7,9 @@
 #include "padmgr.h"
 #include "game.h"
 #include "m_house.h"
+#ifdef TARGET_PC
+#include "m_home.h"
+#endif
 #include "dolphin/os/OSCache.h"
 #include "jsyswrap.h"
 #include "m_player_lib.h"
@@ -1798,6 +1801,15 @@ extern int mRmTp_GetFloorIdx() {
     int scene_no = Save_Get(scene_no);
 
     if (mSc_IS_SCENE_BASEMENT(scene_no)) {
+#ifdef TARGET_PC
+        mActor_name_t home_no = mFI_GetFieldId() - mFI_FIELD_PLAYER0_ROOM;
+
+        if (mHm_CheckBasementRedecorated(home_no)) {
+            int flooring = Save_Get(homes[home_no & 3]).floors[mHm_ROOM_BASEMENT].wall_floor.flooring_idx;
+
+            return flooring < FLOOR_PLAYER_ROOM_END ? flooring : FLOOR_ORIGINAL_SE;
+        }
+#endif
         mRmTp_PrintFloorIndex("FLOOR_BASEMENT");
         return FLOOR_BASEMENT;
     } else if (Save_Get(scene_no) == SCENE_MY_ROOM_S || Save_Get(scene_no) == SCENE_MY_ROOM_M ||

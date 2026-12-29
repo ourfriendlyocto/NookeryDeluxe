@@ -340,6 +340,19 @@ extern void mHm_SetDefaultPlayerRoomData(int home_no) {
     }
 }
 
+#ifdef TARGET_PC
+/**
+ * @brief Checks if the basement has other wallpaper or flooring than the ones every house starts with. With both of
+ * those in place it keeps its bare stone look, because older saves have them there without ever showing them.
+ **/
+extern int mHm_CheckBasementRedecorated(int home_no) {
+    mHm_wf_c* wall_floor = &Save_Get(homes[home_no & 3]).floors[mHm_ROOM_BASEMENT].wall_floor;
+
+    return wall_floor->flooring_idx != l_mHm_player_room_default_data[home_no & 3].floor_num ||
+           wall_floor->wallpaper_idx != l_mHm_player_room_default_data[home_no & 3].wall_num;
+}
+#endif
+
 /**
  * @brief Initializes the home's owner id to the given player's id.
  *

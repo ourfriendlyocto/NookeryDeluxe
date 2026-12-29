@@ -6999,6 +6999,7 @@ static int mTG_select_tag_decide_item_normal(Submenu* submenu, mActor_name_t ite
 
         ret_tag_type = tag_type[Common_Get(field_type)][category];
 
+#ifndef TARGET_PC
         /* Don't allow wallpaper & carpet options in the player basement */
         if (Common_Get(field_type) == mFI_FIELDTYPE2_PLAYER_ROOM) {
             if (mSc_IS_SCENE_BASEMENT(Save_Get(scene_no)) &&
@@ -7011,6 +7012,7 @@ static int mTG_select_tag_decide_item_normal(Submenu* submenu, mActor_name_t ite
                 ret_tag_type = mTG_TYPE_ROOM_DEFAULT;
             }
         }
+#endif
     }
 
     if (inv_ovl != NULL) {

@@ -18,6 +18,9 @@ extern void mHm_ClearHomeInfo(int home_no);
 extern void mHm_ClearAllHomeInfo();
 extern void mHm_SetNowHome();
 extern void mHm_SetDefaultPlayerRoomData(int home_no);
+#ifdef TARGET_PC
+extern int mHm_CheckBasementRedecorated(int home_no);
+#endif
 extern void mHm_InitHomeInfo(mHm_hs_c* home, int player_no);
 extern void mHm_CheckRehouseOrder();
 extern int mHm_KeepHouseSize(u8 player_no);
