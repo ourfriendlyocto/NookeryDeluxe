@@ -52,7 +52,7 @@ static_assert(std::endian::native == std::endian::little, "messages are sent as 
 
 constexpr uint32_t kMagic = 0x564B4F4E; /* "NOKV" */
 /* Raise whenever a message or pc_online_state changes. Both sides must match. */
-constexpr uint16_t kVersion = 1;
+constexpr uint16_t kVersion = 2;
 
 constexpr size_t kMaxTownSize = 1024 * 1024;
 constexpr size_t kMaxSmallMessage = 1024;
