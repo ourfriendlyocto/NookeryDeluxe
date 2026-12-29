@@ -4,9 +4,11 @@
 /*
  * Lets a new player turn down Tom Nook's part-time job.
  *
- * Once Nook has been paid outside the house, the game's own "Sure thing!" / "No, thanks..." window gets a
- * third line. Picking it leads to a short exchange stored here rather than on the disc. When Nook walks
+ * When Nook asks about the job outside the house, the game's own "Sure thing!" / "No, thanks..." window gets
+ * a third line. Picking it leads to a short exchange stored here rather than on the disc. When Nook walks
  * off, the intro ends in the state the finished job would have left (see ac_intro_demo_move.c_inc).
+ * The question can come before or after he takes the player's money. Before, the talk carries on as if the
+ * player had said yes, so that he still gets paid.
  */
 
 #include "types.h"
@@ -18,11 +20,15 @@ extern "C" {
 
 /* The intro (re)started: forget anything chosen earlier. */
 void pc_skip_job_reset(void);
-/* Nook has the money, so the job question is next. */
-void pc_skip_job_allow(void);
+/* Nook starts the talk about paying for the house. The job question is part of it. */
+void pc_skip_job_talk(void);
+/* Nook has the money. */
+void pc_skip_job_paid(void);
 
-/* Adds the extra line if this window is the job question. Call after its strings are set. */
-void pc_skip_job_add_choice(mChoice_c* choice, int msg_no);
+/* Adds the extra line if this window is the job question. Call when it is about to open. */
+void pc_skip_job_add_choice(mChoice_c* choice, int msg_no, const u8* text, int text_len);
+/* The player just picked the extra line. */
+int pc_skip_job_pending(void);
 /* Maps the picked line back to what the disc's script expects. */
 int pc_skip_job_picked(int idx);
 /* The message to show next, given the one the script asked for. */

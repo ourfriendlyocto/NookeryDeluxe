@@ -168,6 +168,10 @@ static int mMsg_Main_Cursol_SetDemoOrderQuest_ControlCursol(mMsg_Window_c* msg_p
 static int mMsg_Main_Cursol_SetSelectWindow_ControlCursol(mMsg_Window_c* msg_p, int* idx_p) {
   (*idx_p) += mMsg_Set_SizeCode(msg_p, *idx_p);
   msg_p->end_text_cursor_idx = *idx_p;
+#ifdef TARGET_PC
+  pc_skip_job_add_choice(&msg_p->choice_window, msg_p->msg_data->msg_no, msg_p->msg_data->text_buf.data,
+                         msg_p->msg_data->msg_len);
+#endif
   mChoice_Change_request_main_index(&msg_p->choice_window, mChoice_MAIN_APPEAR);
   return mMsg_RESULT_TRUE;
 }
@@ -181,7 +185,11 @@ static int mMsg_Main_Cursol_SetNextMessage_ControlCursol(mMsg_Window_c* msg_p, i
   msg_no |= (0xFF & (data[(*idx_p) + 3]));
 
   if (select_no == 0xFF || select_no == choice_no) {
+#ifdef TARGET_PC
+    if (msg_no != 0xFFFF || pc_skip_job_pending()) {
+#else
     if (msg_no != 0xFFFF) {
+#endif
       mMsg_Set_continue_msg_num(msg_p, msg_no);
     }
     else {
@@ -316,9 +324,6 @@ static int mMsg_Main_Cursol_SetSelectString_ControlCursol(mMsg_Window_c* msg_p, 
         str4, mChoice_CHOICE_STRING_LEN,
         str5, mChoice_CHOICE_STRING_LEN
       );
-#ifdef TARGET_PC
-      pc_skip_job_add_choice(mChoice_Get_base_window_p(), msg_p->msg_data->msg_no);
-#endif
     }
   }
 

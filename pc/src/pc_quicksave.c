@@ -7,7 +7,10 @@
 #include "m_event.h"
 #include "m_field_info.h"
 #include "m_font.h"
+#include "m_home.h"
+#include "m_house.h"
 #include "m_land.h"
+#include "m_npc.h"
 #include "m_private.h"
 
 #include <string.h>
@@ -30,8 +33,16 @@ void pc_quicksave(void) {
     /* Houses only write their furniture back when the player leaves, and a visitor's own town is not the one
      * that is loaded, so both would save something half done. */
     if (Common_Get(field_type) != mFI_FIELDTYPE2_FG || mFI_CheckInIsland() || mLd_PlayerManKindCheck() ||
-        mEv_CheckFirstJob() || mEv_IsTitleDemo() || Now_Private == NULL) {
+        mEv_IsTitleDemo() || Now_Private == NULL) {
         show("You can only save outside in your own town.");
+        sAdo_SysTrgStart(NA_SE_MENU_EXIT);
+        return;
+    }
+
+    /* During Nook's job the gyroid by the house wants the player to meet someone before the first save too. */
+    if (mEv_CheckFirstJob() && !Save_Get(homes[mHS_get_arrange_idx(Common_Get(player_no))]).flags.has_saved &&
+        mNpc_GetFriendAnimalNum(&Now_Private->player_ID) == 0) {
+        show("Say hello to a neighbor first, then you can save.");
         sAdo_SysTrgStart(NA_SE_MENU_EXIT);
         return;
     }

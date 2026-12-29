@@ -1,5 +1,6 @@
 #include "pc_skip_nook_job.h"
 
+#include "dolphin/os.h"
 #include "m_font.h"
 #include "m_msg.h"
 #include "m_msg_data.h"
@@ -10,8 +11,8 @@
 enum { MSG_CONFIRM = 0x7E00, MSG_SKIPPED };
 enum { STR_YES = 0x7E00, STR_BACK };
 
-/* Never matches a script's "if line N was picked" code, which stop at 5. */
-#define PICKED_SKIP 0x7E
+/* In a script this means that the message doesn't lead to another. */
+#define NO_NEXT_MSG 0xFFFF
 
 #define CODE "\x7F"
 #define NL "\xCD"
@@ -41,42 +42,104 @@ static const char text_skipped[] =
     "post office, yes? Now then," NL
     "I have a shop to run!";
 
+static const char text_skipped_unpaid[] =
+    "Splendid, splendid! I'll" NL
+    "see that you get a map of" NL
+    "the town, yes?" PAGE
+    "Ah, but the home loan! That" NL
+    "I can't let you skip, no, no!" NL
+    "You'll owe 17,400 Bells." PAGE
+    "Pay me back bit by bit at the" NL
+    "post office, yes? Now then," NL
+    "back to business!";
+
 static const char choice_skip[] = "Can I skip it?";
 static const char choice_yes[] = "All done!";
 static const char choice_back[] = "Hmm, wait...";
 
-static int s_allowed;
+static int s_in_talk;
+static int s_paid;
 static int s_window_has_skip;
 static int s_go_confirm;
 static int s_confirmed;
 static int s_question_msg;
+static int s_yes_msg;
+static mChoice_Data_c s_question_choices;
 
 void pc_skip_job_reset(void) {
-    s_allowed = FALSE;
+    s_in_talk = FALSE;
+    s_paid = FALSE;
     s_window_has_skip = FALSE;
     s_go_confirm = FALSE;
     s_confirmed = FALSE;
     s_question_msg = 0;
+    s_yes_msg = NO_NEXT_MSG;
 }
 
-void pc_skip_job_allow(void) {
-    s_allowed = TRUE;
+void pc_skip_job_talk(void) {
+    pc_skip_job_reset();
+    s_in_talk = TRUE;
 }
 
-static int starts_with(const mChoice_c* choice, int idx, const char* str) {
-    int len = (int)strlen(str);
-
-    return choice->data.string_lens[idx] >= len && memcmp(choice->data.strings[idx], str, len) == 0;
+void pc_skip_job_paid(void) {
+    s_paid = TRUE;
 }
 
-void pc_skip_job_add_choice(mChoice_c* choice, int msg_no) {
+/* Compares the letters alone, in case the disc has other spaces or punctuation than it seems. */
+static int has_letters(const u8* text, int len, const char* letters) {
+    int start;
+
+    for (start = 0; start < len; start++) {
+        const char* want = letters;
+        int i;
+
+        for (i = start; i < len && *want != '\0'; i++) {
+            int c = text[i];
+
+            if (c >= 'A' && c <= 'Z') {
+                c += 'a' - 'A';
+            }
+            if (c < 'a' || c > 'z') {
+                if (i == start) {
+                    break;
+                }
+                continue;
+            }
+            if (c != *want) {
+                break;
+            }
+            want++;
+        }
+
+        if (*want == '\0') {
+            return TRUE;
+        }
+    }
+
+    return FALSE;
+}
+
+void pc_skip_job_add_choice(mChoice_c* choice, int msg_no, const u8* text, int text_len) {
     mChoice_Data_c* data = &choice->data;
+    int is_question;
 
     s_window_has_skip = FALSE;
-    if (!s_allowed || data->choice_num != 2 || !starts_with(choice, 0, "Sure thing") ||
-        !starts_with(choice, 1, "No, thanks")) {
+    if (!s_in_talk || s_confirmed || pc_skip_job_is_msg(msg_no) || data->choice_num != 2) {
         return;
     }
+
+    /* The question itself, or once he is paid, its two answers */
+    is_question = has_letters(text, text_len, "parttimejob") ||
+                  (s_paid && has_letters(data->strings[0], data->string_lens[0], "surething") &&
+                   has_letters(data->strings[1], data->string_lens[1], "nothanks"));
+    OSReport("[PC] Nook's talk: window in message %04X, \"%.*s\" / \"%.*s\", paid %d, job question %d", msg_no,
+             data->string_lens[0], (const char*)data->strings[0], data->string_lens[1],
+             (const char*)data->strings[1], s_paid, is_question);
+    if (!is_question) {
+        return;
+    }
+
+    s_question_choices = *data;
 
     /* The refusal stays last, because that is the line the B button picks. */
     memcpy(data->strings[2], data->strings[1], mChoice_CHOICE_STRING_LEN);
@@ -97,17 +160,28 @@ int pc_skip_job_picked(int idx) {
 
     s_window_has_skip = FALSE;
     if (idx == 1) {
+        /* The script goes on as if it was a yes, which shows where that leads. */
         s_go_confirm = TRUE;
-        return PICKED_SKIP;
+        return 0;
     }
 
     return idx == 2 ? 1 : idx;
 }
 
+int pc_skip_job_pending(void) {
+    return s_go_confirm;
+}
+
 int pc_skip_job_next_msg(int msg_no) {
     if (s_go_confirm) {
         s_go_confirm = FALSE;
+        s_yes_msg = msg_no;
         return MSG_CONFIRM;
+    }
+
+    if (s_question_msg != 0 && msg_no == s_question_msg) {
+        /* Back from "Hmm, wait...". The answers may come from an earlier message than the question. */
+        mChoice_Get_base_window_p()->data = s_question_choices;
     }
 
     return msg_no;
@@ -138,7 +212,7 @@ int pc_skip_job_load_msg(int msg_no, u8* dst, int max) {
         return 0;
     }
 
-    text = msg_no == MSG_CONFIRM ? text_confirm : text_skipped;
+    text = msg_no == MSG_CONFIRM ? text_confirm : (s_paid ? text_skipped : text_skipped_unpaid);
     len = (int)strlen(text);
     if (len + 32 > max) {
         return 0;
@@ -165,7 +239,13 @@ int pc_skip_job_load_msg(int msg_no, u8* dst, int max) {
         p = put_code(p, mFont_CONT_CODE_CONTINUE);
     } else {
         s_confirmed = TRUE;
-        p = put_code(p, mFont_CONT_CODE_LAST);
+        if (s_paid) {
+            p = put_code(p, mFont_CONT_CODE_LAST);
+        } else {
+            p = put_code(p, mFont_CONT_CODE_SET_NEXT_MESSAGE_F);
+            p = put_u16(p, s_yes_msg);
+            p = put_code(p, mFont_CONT_CODE_CONTINUE);
+        }
     }
 
     return (int)(p - dst);
