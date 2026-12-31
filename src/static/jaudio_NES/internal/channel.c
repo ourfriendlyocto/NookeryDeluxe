@@ -11,6 +11,9 @@
 #include "jaudio_NES/sub_sys.h"
 #include "jaudio_NES/audioheaders.h"
 #include <dolphin/os.h>
+#ifdef TARGET_PC
+#include "pc_scene_music.h"
+#endif
 
 static void Nas_smzSetPitch(channel* chan, f32 pitch);
 static void Nas_AddListHead(link* list, link* l);
@@ -333,6 +336,12 @@ extern void Nas_UpdateChannel(void) {
                         param.playback.pitch = 0.0f;
                         param.playback.velocity = 0.0f;
                     }
+#ifdef TARGET_PC
+                    /* A file is playing in place of this music. */
+                    if (pc_scene_music_silences(subtrack->group)) {
+                        param.playback.velocity = 0.0f;
+                    }
+#endif
 
                     break;
                 }
@@ -608,6 +617,11 @@ static void __Nas_Release_Channel_Main(note* n, int target) {
             if (subtrack->group->flags.muted && (subtrack->mute_flags & AUDIO_MUTE_FLAG_STOP_SAMPLES)) {
                 chan->common_ch.finished = TRUE;
             }
+#ifdef TARGET_PC
+            if (pc_scene_music_silences(subtrack->group)) {
+                param->velocity = 0.0f; /* notes that were let go keep what they had */
+            }
+#endif
 
             if (*(u8*)&n->stereo_phase == 0) {
                 param->stereo_phase = subtrack->stereo_phase;

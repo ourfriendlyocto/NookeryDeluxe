@@ -1,4 +1,7 @@
 #include "ac_quest_talk_normal_init.h"
+#ifdef TARGET_PC
+#include "pc_constellation.h"
+#endif
 
 #include "m_font.h"
 #include "m_msg.h"
@@ -1330,6 +1333,9 @@ static int aQMgr_decide_msg_normal_3_msg_no(QUEST_MANAGER_ACTOR* manager, int lo
 
     if (idx >= 0 && idx < aQMgr_DECIDE_MSG_NORMAL_3_NUM) {
         ret_msg = (*msg_proc[idx])(manager, looks);
+#ifdef TARGET_PC
+        pc_const_villager_talk(ret_msg); /* now and then they talk about a constellation instead */
+#endif
     }
 
     return ret_msg;

@@ -1,4 +1,17 @@
 {
+  "city_folk.button": "City Folk Disc",
+  "city_folk.choose": "Choose Disc Image",
+  "city_folk.error.cannot_open": "That file could not be read as a disc image.",
+  "city_folk.error.cannot_write": "The files for the museum could not be saved. Is the drive full?",
+  "city_folk.error.damaged": "That disc image seems to be damaged or modified, so the museum was left as it is.",
+  "city_folk.error.game_disc": "Select your Animal Crossing disc image first. Both games are needed for this.",
+  "city_folk.error.wrong_game": "That is not the North American version of Animal Crossing: City Folk (RUUE01).",
+  "city_folk.prompt": "With your own disc image of Animal Crossing: City Folk (North America), the museum gets its observatory upstairs, with Celeste and the constellations, and The Roost downstairs, with Brewster's coffee. This is needed only once.",
+  "city_folk.prompt.again": "The museum already has its observatory and The Roost. Do you want to read the disc image again?",
+  "city_folk.success": "The museum is ready! Look for the stairs on both sides of its entrance hall.",
+  "city_folk.title": "Observatory and The Roost",
+  "city_folk.working": "Reading Disc... {}%",
+
   "common.apply": "Apply",
   "common.cancel": "Cancel",
   "common.reset": "Reset",

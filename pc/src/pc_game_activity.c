@@ -59,6 +59,8 @@ static const char* town_scene_key(int scene) {
         case SCENE_POLICE_BOX:
             return "police_station";
         case SCENE_MUSEUM_ENTRANCE:
+        case SCENE_MUSEUM_OBSERVATORY:
+        case SCENE_MUSEUM_CAFE:
         case SCENE_MUSEUM_ROOM_PAINTING:
         case SCENE_MUSEUM_ROOM_FOSSIL:
         case SCENE_MUSEUM_ROOM_INSECT:

@@ -1074,6 +1074,34 @@ static int mEnv_GetNowRoomPointLightInfo(GAME_PLAY* play, s_xyz* pos, u8* color,
                     break;
                 }
 
+#ifdef TARGET_PC
+                case SCENE_MUSEUM_OBSERVATORY: { /* lit as the entrance hall */
+                    color[0] = 220; // r
+                    color[1] = 220; // g
+                    color[2] = 200; // b
+
+                    pos->x = 260;
+                    pos->y = 220;
+                    pos->z = 280;
+
+                    power[0] = 800;
+
+                    break;
+                }
+
+                case SCENE_MUSEUM_CAFE: { /* warm café light */
+                    color[0] = 240; // r
+                    color[1] = 210; // g
+                    color[2] = 160; // b
+
+                    pos->x = 300;
+                    pos->y = 220;
+                    pos->z = 280;
+
+                    break;
+                }
+#endif
+
                 case SCENE_MUSEUM_ENTRANCE: {
                     color[0] = 220; // r
                     color[1] = 220; // g
@@ -2326,6 +2354,14 @@ extern int staffroll_light_proc_end(GAME_PLAY* play) {
 extern void staffroll_light_dt(GAME_PLAY* play) {
     Global_light_list_delete(&play->global_light, S_get_light_list);
 }
+
+#ifdef TARGET_PC
+/* K.K.'s show at the Roost (ac_npc_kk_roost.c): the scene's lights down by dim (0-1), as his Saturday show
+ * fades them (staffroll_fade_rate); the next scene starts at full again (mEnv_ct) */
+extern void pc_mEnv_SetShowDim(f32 dim) {
+    l_mEnv_electric_light.staffroll_fade_rate = 1.0f - dim;
+}
+#endif
 
 extern void mEnv_GetShadowPrimColor_Light(u8* r, u8* g, u8* b, GAME* game) {
     GAME_PLAY* play = (GAME_PLAY*)game;

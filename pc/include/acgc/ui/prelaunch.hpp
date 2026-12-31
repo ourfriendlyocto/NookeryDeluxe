@@ -28,6 +28,7 @@ protected:
 private:
     bool mEntranceAnimationStarted = false;
     std::vector<std::unique_ptr<borealis::ui::Button>> mMenuButtons;
+    borealis::ui::Button* mCityFolkButton = nullptr;
     Rml::Element* mRoot = nullptr;
     ScrollingBackground mScrollingBackground;
     Rml::Element* mDiscStatus = nullptr;

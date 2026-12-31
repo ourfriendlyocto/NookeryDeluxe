@@ -6,12 +6,19 @@
 > **Nookery Deluxe** is a fork of [Nookery](https://github.com/flyngmt/Nookery) with extra features, many of them inspired
 > by Animal Crossing Deluxe. Ready-made versions for Windows and Mac are on this repository's
 > [Releases](https://github.com/ourfriendlyocto/NookeryDeluxe/releases) page.
+>
+> **The museum's observatory and The Roost:** press *City Folk Disc* on the start screen and pick your own disc image of
+> Animal Crossing: City Folk (North America, RUUE01; ISO, WBFS, RVZ and others work). The game makes what it needs from
+> it in a few seconds, once, and the museum gets stairs up to Celeste and down to Brewster. Without that disc the museum
+> stays as it is. All of this is from [ac-plus](https://github.com/BwahFox/ac-plus) by BwahFox (MIT licence), who worked
+> out how City Folk's rooms, characters and music can live in the GameCube game.
 
 Nookery (formerly known as ACGC-PC-Port) is a native Windows/Linux/macOS/Android/iOS port of Animal Crossing (GameCube), based on the
 [ac-decomp](https://github.com/ACreTeam/ac-decomp) decompilation.
 
 This repository contains no game assets. A legally obtained GAFE01 Rev 0 (USA)
 disc image is required. RVZ, ISO, CISO and GCM images are supported.
+Nookery Deluxe's two extra museum floors also need the player's own disc image of Animal Crossing: City Folk.
 
 ## Running the port for players
 

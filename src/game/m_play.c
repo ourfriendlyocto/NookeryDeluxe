@@ -42,6 +42,8 @@
 #ifdef TARGET_PC
 #include "pc_diag.h"
 #include "pc_quicksave.h"
+#include "pc_museum_rooms.h"
+#include "pc_constellation_edit.h"
 #include "pc_platform.h"
 #endif
 
@@ -534,6 +536,9 @@ static void Game_play_move_fbdemo_not_move(GAME* game) {
         game->doing_point = 0;
         game->doing_point_specific = 0x90;
         Actor_info_call_actor(play, &play->actor_info);
+#ifdef TARGET_PC
+        pc_museum_rooms_move(play);
+#endif
         game->doing_point = 0;
         game->doing_point_specific = 0x91;
         game->doing_point = 1;
@@ -834,6 +839,9 @@ static void Game_play_draw(GAME_PLAY* play) {
         PC_DIAG(3, "Game_play_draw: viewer done\n");
         setupViewMatrix(play, graph, graph);
         PC_DIAG(3, "Game_play_draw: viewMtx done\n");
+#ifdef TARGET_PC
+        pc_museum_rooms_draw(play);
+#endif
 
         if ((makeBumpTexture(play, graph, graph) == 1) && ((GETREG(HREG, 80) != 10) || (GETREG(HREG, 89) != 0))) {
             PC_DIAG(3, "Game_play_draw: bump done, drawing\n");
@@ -841,6 +849,7 @@ static void Game_play_draw(GAME_PLAY* play) {
             banti_draw(play);
 #ifdef TARGET_PC
             pc_quicksave_draw(&play->game);
+            pc_const_edit_draw(&play->game);
 #endif
             mSM_submenu_draw(&play->submenu, (GAME*)play);
         }
@@ -1013,6 +1022,10 @@ static void Gameplay_Scene_Read(GAME_PLAY* play, s16 idx) {
         start_demo3_info,
         lighthouse_info,
         tent_info,
+#ifdef TARGET_PC
+        museum_observatory_info,
+        museum_cafe_info,
+#endif
     };
 
     Scene_data_status_c* current = &scene_data_status[idx];
@@ -1020,6 +1033,9 @@ static void Gameplay_Scene_Read(GAME_PLAY* play, s16 idx) {
     current->unk13 = 0;
     play->scene_data_status = current;
     play->scene_id = idx;
+#ifdef TARGET_PC
+    pc_museum_rooms_scene_set(idx);
+#endif
     play->current_scene_data = scene_word_data[idx];
     current->unk13 = 0;
     Gameplay_Scene_Init(play);

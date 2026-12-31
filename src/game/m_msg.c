@@ -15,6 +15,8 @@
 #include "pc_settings.h"
 #include "pc_skip_nook_job.h"
 #include "pc_extra_msg.h"
+#include "pc_cf_lines.h"
+#include "pc_constellation.h"
 #include "pc_nh_ui.h"
 #endif
 #ifdef MOUSE_INPUT

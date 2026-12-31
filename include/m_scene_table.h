@@ -80,6 +80,10 @@ enum scene_table {
     SCENE_START_DEMO3,
     SCENE_LIGHTHOUSE,
     SCENE_TENT,
+#ifdef TARGET_PC
+    SCENE_MUSEUM_OBSERVATORY, /* the museum's upper floor, from City Folk (pc_museum_rooms.c) */
+    SCENE_MUSEUM_CAFE,        /* and its lower one: the Roost */
+#endif
 
     SCENE_NUM
 };
@@ -100,7 +104,15 @@ enum scene_table {
     ((scene) == SCENE_MY_ROOM_BASEMENT_S || (scene) == SCENE_MY_ROOM_BASEMENT_M || \
      (scene) == SCENE_MY_ROOM_BASEMENT_L || (scene) == SCENE_MY_ROOM_BASEMENT_LL1)
 
+#ifdef TARGET_PC
+#define mSc_IS_SCENE_MUSEUM_PC_ROOM(scene) ((scene) == SCENE_MUSEUM_OBSERVATORY || (scene) == SCENE_MUSEUM_CAFE)
+#define mSc_IS_SCENE_MUSEUM_ROOM(scene)                                         \
+    (((scene) >= SCENE_MUSEUM_ENTRANCE && (scene) <= SCENE_MUSEUM_ROOM_FISH) || \
+     mSc_IS_SCENE_MUSEUM_PC_ROOM(scene))
+#else
+#define mSc_IS_SCENE_MUSEUM_PC_ROOM(scene) 0
 #define mSc_IS_SCENE_MUSEUM_ROOM(scene) ((scene) >= SCENE_MUSEUM_ENTRANCE && (scene) <= SCENE_MUSEUM_ROOM_FISH)
+#endif
 
 extern Scene_data_status_c scene_data_status[SCENE_NUM];
 

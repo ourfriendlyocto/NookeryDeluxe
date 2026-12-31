@@ -1,4 +1,7 @@
 #include "m_scene.h"
+#ifdef TARGET_PC
+#include "pc_museum_rooms.h"
+#endif
 
 #include "m_player_lib.h"
 #include "libultra/libultra.h"
@@ -435,8 +438,13 @@ static void Scene_Proc_Object_Exchange_Bank_Ptr(GAME_PLAY* play, Scene_Word_u* s
 
 static void Scene_Proc_Door_Data_Ptr(GAME_PLAY* play, Scene_Word_u* scene_data) {
     Door_data_c* data_p = scene_data->door_data.door_data_p;
+    int num_doors = scene_data->door_data.num_doors;
 
-    play->door_info.num_doors = scene_data->door_data.num_doors;
+#ifdef TARGET_PC
+    /* The museum's hall has stairs up and down. */
+    data_p = pc_museum_rooms_door_data(Save_Get(scene_no), data_p, &num_doors);
+#endif
+    play->door_info.num_doors = num_doors;
     play->door_info.door_data_p = data_p;
 }
 

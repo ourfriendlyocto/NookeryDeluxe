@@ -1,4 +1,7 @@
 #include "ac_quest_talk_greeting.h"
+#ifdef TARGET_PC
+#include "pc_museum_rooms.h"
+#endif
 
 #include "m_common_data.h"
 #include "m_font.h"
@@ -238,6 +241,12 @@ static int aQMgr_get_hello_msg_npc_feel_normal(Animal_c* animal, int looks, int 
     } else {
         mActor_name_t field_type = mFI_GET_TYPE(mFI_GetFieldId());
 
+#ifdef TARGET_PC
+        /* At the Roost they are not at home. */
+        if (pc_museum_rooms_scene() == SCENE_MUSEUM_CAFE) {
+            field_type = mFI_FIELD_FG;
+        }
+#endif
         if (field_type == mFI_FIELD_ROOM0 || field_type == mFI_FIELD_NPCROOM0) {
             hello_msg = l_indoor_hello_msg_tbl[last_meet_time_type];
         } else {

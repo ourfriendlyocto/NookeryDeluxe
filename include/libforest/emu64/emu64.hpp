@@ -659,6 +659,8 @@ class emu64 : public emu64_print {
     void draw_1tri_2tri_1quad(unsigned int n_verts, ...);
 #ifdef TARGET_PC
     bool pc_draw_preprocessed_geometry(const Gfx* source, u32 command_count, u32 vertex_count);
+    /* Something was drawn with GX directly at a NoOp tag: send all of our own state again. */
+    void pc_restore_after_host_draw();
 #endif
     void fill_rectangle(float x0, float y0, float x1, float y1);
     void draw_rectangle(Gtexrect2* rect);

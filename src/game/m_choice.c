@@ -4,6 +4,7 @@
 #include "game_pointer.h"
 #include "pc_skip_nook_job.h"
 #include "pc_extra_msg.h"
+#include "pc_cf_lines.h"
 #include "pc_nh_ui.h"
 #endif
 

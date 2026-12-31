@@ -330,6 +330,17 @@ static int mMsg_LoadMsgData(mMsg_Data_c* msg_data, int index, int cut) {
         u32 size;
 
 #ifdef TARGET_PC
+        int cf_len;
+
+        /* City Folk's lines take the place of the disc's while one of its characters talks. */
+        if (pc_cf_lines_msg(index, msg_data->text_buf.data, mMsg_MSG_BUF_MAX, &cf_len) ||
+            pc_const_villager_msg(index, msg_data->text_buf.data, mMsg_MSG_BUF_MAX, &cf_len)) {
+            msg_data->msg_no = index;
+            msg_data->data_loaded = TRUE;
+            msg_data->msg_len = mMsg_Count_MsgData(msg_data->text_buf.data);
+            msg_data->cut = cut;
+            return TRUE;
+        }
         if (pc_skip_job_is_msg(index) || pc_extra_msg_is_msg(index)) {
             if (pc_skip_job_load_msg(index, msg_data->text_buf.data, mMsg_MSG_BUF_MAX) == 0 &&
                 pc_extra_msg_load_msg(index, msg_data->text_buf.data, mMsg_MSG_BUF_MAX) == 0) {

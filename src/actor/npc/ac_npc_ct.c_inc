@@ -152,6 +152,12 @@ static void aNPC_set_start_pos(ACTOR* actorx) {
     int i;
     s16 angle;
 
+#ifdef TARGET_PC
+    /* The Roost's guests take their chairs. The room has no layout for villagers to be placed in. */
+    if (actorx->id == mAc_PROFILE_ROOST_GUEST || aNPC_ctrlActor == NULL) {
+        return;
+    }
+#endif
     i = 0;
     mem_copy((u8*)uz_tbl, (u8*)uz_def_tbl, sizeof(uz_tbl));
     uz = 0;

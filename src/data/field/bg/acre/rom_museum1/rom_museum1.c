@@ -480,6 +480,8 @@ extern Gfx rom_museum1_model[] = {
 };
 
 #ifdef TARGET_PC
+#include "rom_museum1_stairs.c_inc"
+
 extern void pc_load_asset(const char*, void*, unsigned int, unsigned int, int, int);
 void _pc_load_src_data_field_bg_acre_rom_museum1_rom_museum1_c(void) {
     pc_load_asset("assets/field/bg/rom_museum1_mado_pal.bin", rom_museum1_mado_pal, 0x20, 0xBA38E0, 0, 1);
@@ -499,5 +501,6 @@ void _pc_load_src_data_field_bg_acre_rom_museum1_rom_museum1_c(void) {
     pc_load_asset("assets/field/bg/rom_museum1_sign3_tex.bin", rom_museum1_sign3_tex, 0x400, 0xBA7D60, 0, 0);
     pc_load_asset("assets/field/bg/rom_museum1_sign4_tex.bin", rom_museum1_sign4_tex, 0x400, 0xBA8160, 0, 0);
     pc_load_asset("assets/field/bg/rom_museum1_v.bin", rom_museum1_v, 0x12C0, 0xBA8560, 0, 2);
+    pc_rom_museum1_build_stairs();
 }
 #endif

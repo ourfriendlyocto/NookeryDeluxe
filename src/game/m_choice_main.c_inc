@@ -527,7 +527,8 @@ static void mChoice_Change_ControlCode(u8* data, int max_size, ACTOR* actor) {
 
 extern void mChoice_Load_ChoseStringFromRom(mChoice_c* choice, u8* str, int str_no, ACTOR* actor) {
 #ifdef TARGET_PC
-    if (pc_skip_job_load_choice(str_no, str, mChoice_CHOICE_STRING_LEN) ||
+    if (pc_cf_lines_choice(str_no, str, mChoice_CHOICE_STRING_LEN) ||
+        pc_skip_job_load_choice(str_no, str, mChoice_CHOICE_STRING_LEN) ||
         pc_extra_msg_load_choice(str_no, str, mChoice_CHOICE_STRING_LEN)) {
         return;
     }

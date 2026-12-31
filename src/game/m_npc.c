@@ -18,6 +18,10 @@
 #ifdef TARGET_PC
 #include "pc_outdoor_ftr.h"
 #include "pc_extra_msg.h"
+#include "pc_museum_rooms.h"
+#include "ac_npc_kk_roost.h"
+#include "ac_roost_guest.h"
+#include <string.h>
 #endif
 
 static int mNpc_CheckIslandAnimalID(AnmPersonalID_c* anm_id);
@@ -153,7 +157,15 @@ static mNpc_Sp_Npc_Name_c l_sp_actor_name[] = {
     // Franklin
     { SP_NPC_TURKEY, mPr_SEX_MALE, 0x6DA, 2 },
     // Farley
-    { SP_NPC_HEM, mPr_SEX_MALE, 0x6DB, 9 }
+    { SP_NPC_HEM, mPr_SEX_MALE, 0x6DB, 9 },
+#ifdef TARGET_PC
+    // Celeste, whose name is not on the disc (see mNpc_GetActorWorldNameP)
+    { SP_NPC_CELESTE, mPr_SEX_FEMALE, 0x4E4, 4 }, /* the voice of Pelly and Sable */
+    // Brewster, the same
+    { SP_NPC_BREWSTER, mPr_SEX_MALE, 0x4E4, 3 }, /* the voice of Wendell and Pete */
+    // K.K. at the Roost
+    { SP_NPC_KK_ROOST, mPr_SEX_OTHER, 0x214, 2 },
+#endif
 };
 
 static u8 l_no_name_npc_name[ANIMAL_NAME_LEN] = { 0xD4, 0x8E, 0xA6, 0x90, 0x85, 0x42 }; // never translated
@@ -2932,8 +2944,63 @@ static void mNpc_AddNpc_inKamakura(mFM_move_actor_c* move_actor, int move_actor_
     }
 }
 
+#ifdef TARGET_PC
+static void mNpc_pc_AddMuseumNpc(mFM_move_actor_c* list, mActor_name_t name, int ut_x, int ut_z, int animal_idx, u8 bx,
+                                 u8 bz) {
+    int idx = mFI_GetMoveActorListIdx(list, mFM_MOVE_ACTOR_NUM, EMPTY_NO);
+
+    if (idx != -1 && mFI_GetMoveActorListIdx(list, mFM_MOVE_ACTOR_NUM, name) == -1) {
+        list[idx].name_id = name;
+        list[idx].ut_x = ut_x;
+        list[idx].ut_z = ut_z;
+        list[idx].npc_info_idx = animal_idx;
+        list[idx].arg = -1;
+        mFI_SetMoveActorBitData_ON(idx, bx, bz);
+    }
+}
+
+/* Who is upstairs and downstairs at the museum */
+static int mNpc_pc_AddNpc_inMuseum(mFM_move_actor_c* list, u8 bx, u8 bz) {
+    /* The scene that is loaded: the title screen's demo runs with the one that the game was saved in. */
+    int scene = pc_museum_rooms_scene();
+
+    if (list == NULL || !mSc_IS_SCENE_MUSEUM_PC_ROOM(scene)) {
+        return FALSE;
+    }
+
+    if (scene == SCENE_MUSEUM_OBSERVATORY) {
+        mNpc_pc_AddMuseumNpc(list, SP_NPC_CELESTE, 6, 6, -1, bx, bz);
+    } else {
+        int guests = aRGT_regist_guests();
+        int i;
+
+        mNpc_pc_AddMuseumNpc(list, SP_NPC_BREWSTER, 9, 7, -1, bx, bz); /* near enough to talk over the counter */
+        if (aKKR_on_stage_hours()) {
+            mNpc_pc_AddMuseumNpc(list, SP_NPC_KK_ROOST, 6, 6, -1, bx, bz);
+        }
+        for (i = 0; i < guests; i++) {
+            mActor_name_t npc_id;
+            int animal_idx;
+            int ut_x;
+            int ut_z;
+
+            aRGT_guest(i, &npc_id, &animal_idx);
+            aRGT_seat_unit(i, &ut_x, &ut_z);
+            mNpc_pc_AddMuseumNpc(list, npc_id, ut_x, ut_z, animal_idx, bx, bz);
+        }
+    }
+    return TRUE;
+}
+#endif
+
 extern void mNpc_AddNpc_inBlock(mFM_move_actor_c* move_actor_list, u8 bx, u8 bz) {
     int scene = Save_Get(scene_no);
+
+#ifdef TARGET_PC
+    if (mNpc_pc_AddNpc_inMuseum(move_actor_list, bx, bz)) {
+        return;
+    }
+#endif
 
     if ((scene == SCENE_NPC_HOUSE || scene == SCENE_KAMAKURA || scene == SCENE_COTTAGE_NPC) &&
         move_actor_list != NULL) {
@@ -3930,6 +3997,14 @@ static u8* mNpc_GetActorWorldNameP(mActor_name_t npc_id) {
         for (i = 0; i < ARRAY_COUNT(l_sp_actor_name); i++) {
             if (npc_id == sp_npc_name->sp_npc_id) {
                 mString_Load_StringFromRom(load_name, ANIMAL_NAME_LEN, sp_npc_name->name_str_no);
+#ifdef TARGET_PC
+                if (npc_id == SP_NPC_CELESTE || npc_id == SP_NPC_BREWSTER) {
+                    const char* name = npc_id == SP_NPC_CELESTE ? "Celeste" : "Brewster";
+
+                    mem_clear(load_name, ANIMAL_NAME_LEN, CHAR_SPACE);
+                    mem_copy(load_name, (u8*)name, strlen(name));
+                }
+#endif
                 name_p = load_name;
                 mNpc_SetCacheName(load_name, npc_id, mNpc_NAME_TYPE_NPC);
 

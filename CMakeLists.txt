@@ -287,6 +287,22 @@ set(PC_SOURCES
     ${PC_ROOT}/src/ui/localization.cpp
     ${PC_ROOT}/src/ui/menu_bar.cpp
     ${PC_ROOT}/src/ui/number_button.cpp
+    ${PC_ROOT}/src/pc_cf_convert.cpp
+    ${PC_ROOT}/src/pc_cf_files.cpp
+    ${PC_ROOT}/src/pc_brewster.c
+    ${PC_ROOT}/src/pc_celeste.c
+    ${PC_ROOT}/src/pc_cf_anim.c
+    ${PC_ROOT}/src/pc_cf_char.c
+    ${PC_ROOT}/src/pc_cf_gx.c
+    ${PC_ROOT}/src/pc_cf_lines.c
+    ${PC_ROOT}/src/pc_cf_room.c
+    ${PC_ROOT}/src/pc_constellation.c
+    ${PC_ROOT}/src/pc_constellation_edit.c
+    ${PC_ROOT}/src/pc_menu_util.c
+    ${PC_ROOT}/src/pc_museum_rooms.c
+    ${PC_ROOT}/src/pc_museum_save.c
+    ${PC_ROOT}/src/pc_scene_music.c
+    ${PC_ROOT}/src/pc_stargaze.c
     ${PC_ROOT}/src/pc_extra_msg.c
     ${PC_ROOT}/src/pc_food_stack.c
     ${PC_ROOT}/src/pc_nh_draw.c
@@ -308,6 +324,7 @@ set(PC_SOURCES
     ${PC_ROOT}/src/ui/touch_layout.cpp
     ${PC_ROOT}/src/pc_storage.c
     ${PC_ROOT}/src/pc_storage_ovl.c
+    ${PC_ROOT}/src/ui/city_folk.cpp
     ${PC_ROOT}/src/ui/town_select.cpp
     ${PC_ROOT}/src/ui/ui.cpp
     ${PC_ROOT}/src/pc_audio.c

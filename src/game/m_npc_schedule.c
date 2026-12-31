@@ -1,4 +1,7 @@
 #include "m_npc_schedule.h"
+#ifdef TARGET_PC
+#include "ac_roost_guest.h"
+#endif
 
 #include "m_common_data.h"
 
@@ -174,6 +177,12 @@ static void mNPS_schedule_manager_sub(mNPS_schedule_c* schedule, int forced_tick
   else {
     schedule->current_type = schedule->saved_type;
   }
+#ifdef TARGET_PC
+  /* A villager who is at the Roost for a cup is not out in town meanwhile. */
+  if (schedule != Common_GetPointer(npc_schedule[ANIMAL_NUM_MAX]) && aRGT_at_roost_now(schedule->id->npc_id)) {
+    schedule->current_type = mNPS_SCHED_IN_HOUSE;
+  }
+#endif
 }
 
 static void mNPS_schedule_manager_sub0() {

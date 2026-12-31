@@ -4,6 +4,7 @@
 #include "dolphin/ai.h"
 #include "jaudio_NES/audiothread.h"
 #include "pc_tracy.h"
+#include "pc_scene_music.h"
 
 #include <stdio.h>
 
@@ -85,6 +86,7 @@ void AIInitDMA(uintptr_t addr, u32 size)
     if (audio_stream == NULL || addr == 0 || size == 0) {
         return;
     }
+    pc_scene_music_mix((s16*)addr, (size / sizeof(s16)) & ~1u);
     if (!SDL_PutAudioStreamData(audio_stream, (const void*)addr, (int)size)) {
         fprintf(stderr, "[audio] Could not queue samples: %s\n", SDL_GetError());
         return;

@@ -1,6 +1,7 @@
 #include "m_player_lib.h"
 #ifdef TARGET_PC
 #include "pc_food_stack.h"
+#include "pc_cf_anim.h"
 #endif
 
 #include "m_play.h"
@@ -352,6 +353,14 @@ extern cKF_Animation_R_c* mPlib_Get_Pointer_Animation(int anim_idx) {
     if (anim_idx >= 0 && anim_idx < mPlayer_ANIM_NUM && data[anim_idx] != NULL) {
         return data[anim_idx];
     }
+#ifdef TARGET_PC
+    /* City Folk's, or sitting still without them */
+    if (anim_idx >= PC_CF_PANIM_FIRST && anim_idx < PC_CF_PANIM_FIRST + PC_CF_PANIM_NUM) {
+        cKF_Animation_R_c* cf = (cKF_Animation_R_c*)pc_cf_anim_player(anim_idx - PC_CF_PANIM_FIRST);
+
+        return cf != NULL ? cf : &cKF_ba_r_ply_1_sitdown_wait1;
+    }
+#endif
 
     return NULL;
 }

@@ -437,6 +437,11 @@ static int aNPC_setupActor_proc(GAME_PLAY* play, mActor_name_t name, s8 idx, int
         mAc_PROFILE_EV_TURKEY,
         mAc_PROFILE_NPC_HEM,
         mAc_PROFILE_KAMAKURA_NPC0,
+#ifdef TARGET_PC
+        mAc_PROFILE_NPC_CELESTE,
+        mAc_PROFILE_NPC_BREWSTER,
+        mAc_PROFILE_NPC_KK_ROOST,
+#endif
     };
     // clang-format on
 
@@ -502,6 +507,11 @@ static int aNPC_setupActor_proc(GAME_PLAY* play, mActor_name_t name, s8 idx, int
             break;
         case NAME_TYPE_NPC:
             profile = mAc_PROFILE_NORMAL_NPC;
+#ifdef TARGET_PC
+            if (aRGT_is_guest(name)) {
+                profile = mAc_PROFILE_ROOST_GUEST; /* having a cup at the Roost */
+            }
+#endif
             break;
     }
 

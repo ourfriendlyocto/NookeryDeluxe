@@ -2,6 +2,7 @@
 
 #include "acgc/app_info.hpp"
 #include "acgc/settings.hpp"
+#include "acgc/ui/city_folk.hpp"
 #include "acgc/ui/controller_config.hpp"
 #include <borealis/ui/modal.hpp>
 #include "acgc/ui/settings.hpp"
@@ -603,6 +604,9 @@ Prelaunch::Prelaunch()
                 open_disc_picker();
                 return;
             }
+            if (city_folk_is_busy()) {
+                return; /* it takes a few seconds */
+            }
             state.activeDiscPath = state.configuredDiscPath;
             state.activeDiscInfo = state.configuredDiscInfo;
             state.launchRequested = true;
@@ -618,9 +622,17 @@ Prelaunch::Prelaunch()
         mMenuButtons.back()->on_pressed([this] { push(std::make_unique<ControllerConfigWindow>()); });
         apply_intro_animation(mMenuButtons.back()->root(), "delay-3");
 
+        mMenuButtons.push_back(std::make_unique<Button>(menuList, city_folk_button_text()));
+        mMenuButtons.back()->on_pressed([this] {
+            const auto& state = prelaunch_state();
+            open_city_folk(*this, state.configuredDiscCanLaunch ? state.configuredDiscPath : std::string{});
+        });
+        mCityFolkButton = mMenuButtons.back().get();
+        apply_intro_animation(mMenuButtons.back()->root(), "delay-4");
+
         mMenuButtons.push_back(std::make_unique<Button>(menuList, localization::get("common.quit")));
         mMenuButtons.back()->on_pressed([] { prelaunch_state().quitRequested = true; });
-        apply_intro_animation(mMenuButtons.back()->root(), "delay-4");
+        apply_intro_animation(mMenuButtons.back()->root(), "delay-5");
     }
 
     mDiscStatus = mDocument->GetElementById("disc-status");
@@ -682,6 +694,12 @@ void Prelaunch::update() {
     mScrollingBackground.update(mDocument != nullptr ? mDocument->GetContext() : nullptr);
     if (top_document() == this) {
         try_push_verification_modal(*this);
+    }
+    if (top_document() == this) {
+        update_city_folk(*this);
+    }
+    if (mCityFolkButton != nullptr) {
+        mCityFolkButton->set_text(city_folk_button_text());
     }
     const auto& state = prelaunch_state();
     if (!mEntranceAnimationStarted && mDocument != nullptr) {

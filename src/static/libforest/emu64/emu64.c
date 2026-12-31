@@ -15,6 +15,9 @@
 
 #ifdef TARGET_PC
 #include "pc_emu64_geometry_cache.hpp"
+#include "pc_cf_room.h"
+#include "pc_cf_char.h"
+#include "pc_stargaze.h"
 #include "pc_platform.h"
 #ifdef MOUSE_INPUT
 #include "aurora_mouse_cursor.h"
@@ -3013,6 +3016,31 @@ bool emu64::pc_draw_preprocessed_geometry(const Gfx* source, u32 command_count,
     return true;
 }
 #endif
+#ifdef TARGET_PC
+/* What emu64 keeps track of is sent again by making all of it dirty, and what only emu64_init sets is put back here.
+ * Those draws use a vertex format and a matrix slot of their own. */
+void emu64::pc_restore_after_host_draw() {
+    int i;
+
+    for (i = 0; i < GX_MAX_TEVSTAGE; i++) {
+        GXSetTevKColorSel((GXTevStageID)i, GX_TEV_KCSEL_1_4);
+        GXSetTevKAlphaSel((GXTevStageID)i, GX_TEV_KASEL_1);
+        GXSetTevSwapMode((GXTevStageID)i, GX_TEV_SWAP0, GX_TEV_SWAP0);
+        GXSetTevDirect((GXTevStageID)i);
+    }
+    for (i = GX_TEVSTAGE0; i <= GX_TEVSTAGE1; i++) {
+        GXSetTevColorOp((GXTevStageID)i, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+        GXSetTevAlphaOp((GXTevStageID)i, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    }
+    GXSetNumIndStages(0);
+    GXSetNumChans(1);
+    GXSetColorUpdate(GX_TRUE);
+    GXSetAlphaUpdate(GX_FALSE);
+    for (i = 0; i < NUM_DIRTY_FLAGS; i++) {
+        this->dirty_flags[i] = true;
+    }
+}
+#endif
 void emu64::draw_1tri_2tri_1quad(unsigned int n_verts, ...) {
     va_list list;
     unsigned int v0;
@@ -4580,6 +4608,14 @@ void emu64::dl_G_NOOP() {
             }
             if (this->gfx.words.w1 == PC_NOOP_WIDESCREEN_STRETCH_OFF) {
                 g_pc_widescreen_stretch = 2; /* pillarbox mode for UI */
+                break;
+            }
+            if (this->gfx.words.w1 == PC_NOOP_CF_ROOM || this->gfx.words.w1 == PC_NOOP_STARGAZE ||
+                pc_cf_char_is_tag(this->gfx.words.w1)) {
+                pc_cf_room_noop(this->gfx.words.w1, this->projection_mtx, this->position_mtx);
+                pc_cf_char_noop(this->gfx.words.w1, this->projection_mtx, this->position_mtx);
+                pc_stargaze_noop(this->gfx.words.w1);
+                this->pc_restore_after_host_draw();
                 break;
             }
 #endif
