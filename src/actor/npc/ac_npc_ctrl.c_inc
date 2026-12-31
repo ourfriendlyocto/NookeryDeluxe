@@ -1,3 +1,6 @@
+#ifdef TARGET_PC
+#include "ac_roost_guest.h"
+#endif
 static int aNPC_actor_birth_check(ACTOR* actorx, GAME* game) {
     GAME_PLAY* play = (GAME_PLAY*)game;
     Actor_info* info = &play->actor_info;
